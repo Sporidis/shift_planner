@@ -1,0 +1,43 @@
+name: Feature
+description: New functionality or a user story
+title: "feat(<area>): "
+labels: [feature]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What
+      description: What should be built? Link the user story (US1–US16) if there is one.
+      placeholder: As a manager I want to ... so that ...
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: When is this done and correct? One checkbox per criterion.
+      value: |
+        - [ ]
+        - [ ]
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - schedule
+        - employees
+        - locations
+        - auth
+        - theme
+        - rules
+        - data
+        - ci
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Notes
+      description: Design links, technical hints, open questions.

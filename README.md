@@ -41,6 +41,8 @@ lib/
 
 - `domain/` is pure Dart: models and the rules engine, no Flutter imports, fully unit tested.
 - Screens read colors from the theme only, so new themes need no screen changes.
+- New widgets start in their feature's `presentation/widgets/` and move to `shared/` only when a second feature needs them.
+- Dependencies point one way: `features` → `shared` + `core`, never back.
 
 ## Getting started
 

@@ -36,6 +36,7 @@ class AppTokens extends ThemeExtension<AppTokens> {
     required this.faint,
     required this.focus,
     required this.locationColors,
+    required this.popShadow,
     this.blur = 0,
   });
 
@@ -53,6 +54,9 @@ class AppTokens extends ThemeExtension<AppTokens> {
 
   /// One entry per [LocationColor].
   final Map<LocationColor, ChipColors> locationColors;
+
+  /// Shadow color for pop-up elements.
+  final List<BoxShadow> popShadow;
 
   /// Backdrop blur for surfaces. 0 = solid (light and dark); glass later.
   final double blur;
@@ -72,6 +76,7 @@ class AppTokens extends ThemeExtension<AppTokens> {
     Color? focus,
     Map<LocationColor, ChipColors>? locationColors,
     double? blur,
+    List<BoxShadow>? popShadow,
   }) {
     return AppTokens(
       warn: warn ?? this.warn,
@@ -79,6 +84,7 @@ class AppTokens extends ThemeExtension<AppTokens> {
       faint: faint ?? this.faint,
       focus: focus ?? this.focus,
       locationColors: locationColors ?? this.locationColors,
+      popShadow: popShadow ?? this.popShadow,
       blur: blur ?? this.blur,
     );
   }
@@ -95,6 +101,7 @@ class AppTokens extends ThemeExtension<AppTokens> {
         for (final color in LocationColor.values)
           color: location(color).lerp(other.location(color), t),
       },
+      popShadow: BoxShadow.lerpList(popShadow, other.popShadow, t)!,
       blur: blur + (other.blur - blur) * t,
     );
   }

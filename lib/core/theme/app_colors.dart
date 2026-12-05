@@ -67,6 +67,10 @@ const lightTokens = AppTokens(
   faint: Color(0xFF6E6D68),
   focus: Color(0xFF2F6FEB),
   locationColors: _lightLocations,
+  popShadow: [
+    BoxShadow(color: Color(0x38000000), offset: Offset(0, 24), blurRadius: 64),
+    BoxShadow(color: Color(0x0F000000), offset: Offset(0, 2), blurRadius: 6),
+  ],
 );
 
 /// Dark theme tokens.
@@ -76,6 +80,9 @@ const darkTokens = AppTokens(
   faint: Color(0xFF86857E),
   focus: Color(0xFF6E9BF5),
   locationColors: _darkLocations,
+  popShadow: [
+    BoxShadow(color: Color(0x73000000), offset: Offset(0, 30), blurRadius: 80),
+  ],
 );
 
 // Blue, green, purple and amber come from the design.

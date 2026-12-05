@@ -1,0 +1,45 @@
+import 'package:flutter/animation.dart';
+
+/// Corner radii.
+abstract final class AppRadius {
+  /// Badges, small chips.
+  static const double sm = 4;
+
+  /// Buttons, inputs.
+  static const double md = 6;
+
+  /// Panels, cards, shift bars.
+  static const double lg = 8;
+
+  /// Dialogs, sheets.
+  static const double xl = 12;
+}
+
+/// Spacing on a 4-point scale.
+abstract final class AppSpace {
+  static const double s1 = 4;
+  static const double s2 = 8;
+  static const double s3 = 12;
+  static const double s4 = 16;
+  static const double s5 = 20;
+  static const double s6 = 24;
+  static const double s8 = 32;
+}
+
+/// Motion: one easing curve, four durations.
+abstract final class AppMotion {
+  /// Hover, press, small state changes.
+  static const Duration fast = Duration(milliseconds: 120);
+
+  /// Toggles, chips, list items appearing.
+  static const Duration medium = Duration(milliseconds: 220);
+
+  /// Dialogs, panels, theme switch.
+  static const Duration slow = Duration(milliseconds: 300);
+
+  /// Page and week slides.
+  static const Duration page = Duration(milliseconds: 380);
+
+  /// Fast start, soft landing. Same curve as the design.
+  static const Curve curve = Cubic(0.2, 0, 0, 1);
+}

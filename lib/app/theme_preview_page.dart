@@ -4,6 +4,7 @@ import 'package:shift_planner/core/theme/app_constants.dart';
 import 'package:shift_planner/core/theme/app_theme.dart';
 import 'package:shift_planner/core/theme/app_tokens.dart';
 import 'package:shift_planner/core/theme/location_color.dart';
+import 'package:shift_planner/core/theme/surface.dart';
 import 'package:shift_planner/core/theme/theme_provider.dart';
 
 /// Temporary page to check the theme by eye. Deleting it once the router and
@@ -38,10 +39,33 @@ class ThemePreviewPage extends ConsumerWidget {
               ),
             ),
             const SizedBox(height: AppSpace.s6),
-            const Card(
-              child: Padding(
-                padding: EdgeInsets.all(AppSpace.s4),
-                child: Text('A card: surfaceContainerLow + outlineVariant'),
+            Surface(
+              padding: const EdgeInsets.all(AppSpace.s4),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text('raised: a panel on the page'),
+                  const SizedBox(height: AppSpace.s3),
+                  const Surface(
+                    level: SurfaceLevel.well,
+                    radius: AppRadius.md,
+                    padding: EdgeInsets.all(AppSpace.s3),
+                    child: Text('well: an input inside the panel'),
+                  ),
+                  const SizedBox(height: AppSpace.s6),
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: Surface(
+                      level: SurfaceLevel.pop,
+                      radius: AppRadius.xl,
+                      padding: const EdgeInsets.all(AppSpace.s4),
+                      child: Text(
+                        'pop: a menu floating above it',
+                        style: TextStyle(color: scheme.onSurface),
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
             const SizedBox(height: AppSpace.s6),

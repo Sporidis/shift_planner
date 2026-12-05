@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shift_planner/app/theme_preview_page.dart';
+import 'package:shift_planner/core/theme/app_background.dart';
 import 'package:shift_planner/core/theme/app_constants.dart';
 import 'package:shift_planner/core/theme/app_theme.dart';
 import 'package:shift_planner/core/theme/theme_provider.dart';
@@ -20,6 +21,8 @@ class App extends ConsumerWidget {
       // MaterialApp animates between themes using each extension's lerp.
       themeAnimationDuration: AppMotion.slow,
       themeAnimationCurve: AppMotion.curve,
+      // Wraps every page, so the background is defined once.
+      builder: (context, child) => AppBackground(child: child!),
       // Temporary: replaced by the router in the app shell issue.
       home: const ThemePreviewPage(),
     );

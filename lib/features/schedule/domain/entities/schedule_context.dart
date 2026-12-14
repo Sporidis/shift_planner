@@ -1,0 +1,35 @@
+import 'package:meta/meta.dart';
+import 'package:shift_planner/features/employees/domain/entities/person.dart';
+import 'package:shift_planner/features/locations/domain/entities/closure.dart';
+import 'package:shift_planner/features/locations/domain/entities/location.dart';
+import 'package:shift_planner/features/locations/domain/entities/opening_hours.dart';
+import 'package:shift_planner/features/schedule/domain/entities/absence.dart';
+import 'package:shift_planner/features/schedule/domain/entities/shift.dart';
+
+@immutable
+final class ScheduleContext {
+  const new({
+    this.shifts = const [],
+    this.people = const {},
+    this.locations = const {},
+    this.openingHours = const [],
+    this.closures = const [],
+    this.absences = const [],
+  });
+
+  final List<Shift> shifts;
+
+  /// By id, so a rule can look up `people[shift.personId]` directly.
+  final Map<String, Person> people;
+  final Map<String, Location> locations;
+  final List<OpeningHours> openingHours;
+  final List<Closure> closures;
+  final List<Absence> absences;
+
+  /// The other shifts of [shift]'s person, without [shift] itself.
+  ///
+  /// When an existing shift is edited, it must not clash with its old self.
+  Iterable<Shift> otherShiftsOf(Shift shift) => shifts.where(
+    (other) => other.personId == shift.personId && other.id != shift.id,
+  );
+}

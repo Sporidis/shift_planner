@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shift_planner/features/schedule/domain/entities/rules/rule_violation.dart';
+import 'package:shift_planner/features/schedule/domain/entities/rules/shift_length_rule.dart';
 import 'package:shift_planner/features/schedule/domain/entities/schedule_context.dart';
 import 'package:shift_planner/features/schedule/domain/entities/shift.dart';
 
@@ -30,11 +31,11 @@ void main() {
   });
 
   test('allows exactly 3 hours', () {
-    expect(rule.check(shiftOf(const Duration(hours: 3))), isNull);
+    expect(rule.check(shiftOf(const Duration(hours: 3)), context), isNull);
   });
 
   test('allows exactly 10 hours', () {
-    expect(rule.check(shiftOf(const Duration(hours: 10))), isNull);
+    expect(rule.check(shiftOf(const Duration(hours: 10)), context), isNull);
   });
 
   test('blocks a shift longer than 10 hours', () {

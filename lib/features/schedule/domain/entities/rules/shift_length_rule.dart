@@ -3,6 +3,9 @@ import 'package:shift_planner/features/schedule/domain/entities/rules/rule_viola
 import 'package:shift_planner/features/schedule/domain/entities/schedule_context.dart';
 import 'package:shift_planner/features/schedule/domain/entities/shift.dart';
 
+/// Blocks shifts that are too short or too long.
+///
+/// Minimum and maximum lengths are defined by [minLength] and [maxLength].
 final class ShiftLengthRule implements ShiftRule {
   const new();
 

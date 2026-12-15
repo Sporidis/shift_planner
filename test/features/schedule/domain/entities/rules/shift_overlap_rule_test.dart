@@ -1,5 +1,4 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:shift_planner/features/locations/domain/entities/location.dart';
 import 'package:shift_planner/features/schedule/domain/entities/rules/rule_violation.dart';
 import 'package:shift_planner/features/schedule/domain/entities/rules/shift_overlap_rule.dart';
 import 'package:shift_planner/features/schedule/domain/entities/schedule_context.dart';
@@ -7,7 +6,6 @@ import 'package:shift_planner/features/schedule/domain/entities/shift.dart';
 
 void main() {
   const rule = ShiftOverlapRule();
-  const context = ScheduleContext();
 
   /// A shift on Mon 7 Dec 2026 from [from] to [to] (hours).
   Shift shift({
@@ -26,9 +24,9 @@ void main() {
     );
   }
 
-  test('blocks overlapping shifts at the same location', () {
+  test('blocks overlapping shifts of the same person', () {
     final existingShift = shift(from: 8, to: 16);
-    final candidateShift = shift(from: 12, to: 20);
+    final candidateShift = shift(from: 12, to: 20, id: 's2');
     final context = ScheduleContext(shifts: [existingShift]);
 
     final violation = rule.check(candidateShift, context);
@@ -36,16 +34,24 @@ void main() {
     expect(violation?.severity, Severity.block);
   });
 
+  test('blocks overlapping shifts of the same person at another location', () {
+    final existingShift = shift(from: 8, to: 16);
+    final candidateShift = shift(from: 12, to: 20, id: 's2', locationId: 'loc2');
+    final context = ScheduleContext(shifts: [existingShift]);
+
+    expect(rule.check(candidateShift, context)?.rule, RuleId.overlap);
+  });
+
   test('allows touching shifts of another person', () {
     final shift1 = shift(from: 8, to: 16);
-    final shift2 = shift(from: 16, to: 20, personId: 'p2');
+    final shift2 = shift(from: 16, to: 20, id: 's2', personId: 'p2');
     final context = ScheduleContext(shifts: [shift1]);
     expect(rule.check(shift2, context), isNull);
   });
 
   test('allows overlapping shifts with another person', () {
     final shift1 = shift(from: 8, to: 16);
-    final shift2 = shift(from: 12, to: 20, personId: 'p2');
+    final shift2 = shift(from: 12, to: 20, id: 's2', personId: 'p2');
     final context = ScheduleContext(shifts: [shift1]);
     expect(rule.check(shift2, context), isNull);
   });

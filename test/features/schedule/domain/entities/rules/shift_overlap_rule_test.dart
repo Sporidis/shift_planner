@@ -36,7 +36,12 @@ void main() {
 
   test('blocks overlapping shifts of the same person at another location', () {
     final existingShift = shift(from: 8, to: 16);
-    final candidateShift = shift(from: 12, to: 20, id: 's2', locationId: 'loc2');
+    final candidateShift = shift(
+      from: 12,
+      to: 20,
+      id: 's2',
+      locationId: 'loc2',
+    );
     final context = ScheduleContext(shifts: [existingShift]);
 
     expect(rule.check(candidateShift, context)?.rule, RuleId.overlap);

@@ -3,7 +3,9 @@ import 'package:shift_planner/features/schedule/domain/entities/shift.dart';
 
 void main() {
   Shift buildShift({
-    required DateTime start, required DateTime end, String id = 's1',
+    required DateTime start,
+    required DateTime end,
+    String id = 's1',
   }) =>
       Shift(id: id, personId: 'p1', locationId: 'loc1', start: start, end: end);
 

@@ -6,7 +6,7 @@ import 'package:shift_planner/core/database/tables.dart';
 part 'app_database.g.dart';
 
 @DriftDatabase(
-  tables: [Locations, People, OpeningHours, Closures, Shifts, Absences],
+  tables: [Locations, People, OpeningHoursTable, Closures, Shifts, Absences],
 )
 class AppDatabase extends _$AppDatabase {
   /// Pass an executor in tests (`NativeDatabase.memory()`).

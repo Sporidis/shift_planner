@@ -1,15 +1,15 @@
-import 'package:shift_planner/features/schedule/domain/entities/rules/absence_rule.dart';
-import 'package:shift_planner/features/schedule/domain/entities/rules/function_mismatch_rule.dart';
-import 'package:shift_planner/features/schedule/domain/entities/rules/over_contract_rule.dart';
-import 'package:shift_planner/features/schedule/domain/entities/rules/rest_time_rule.dart';
-import 'package:shift_planner/features/schedule/domain/entities/rules/rule.dart';
-import 'package:shift_planner/features/schedule/domain/entities/rules/rule_violation.dart';
-import 'package:shift_planner/features/schedule/domain/entities/rules/seller_coverage_rule.dart';
-import 'package:shift_planner/features/schedule/domain/entities/rules/shift_length_rule.dart';
-import 'package:shift_planner/features/schedule/domain/entities/rules/shift_overlap_rule.dart';
-import 'package:shift_planner/features/schedule/domain/entities/rules/student_weekday_rule.dart';
-import 'package:shift_planner/features/schedule/domain/entities/schedule_context.dart';
 import 'package:shift_planner/features/schedule/domain/entities/shift.dart';
+import 'package:shift_planner/features/schedule/domain/rules/absence_rule.dart';
+import 'package:shift_planner/features/schedule/domain/rules/function_mismatch_rule.dart';
+import 'package:shift_planner/features/schedule/domain/rules/over_contract_rule.dart';
+import 'package:shift_planner/features/schedule/domain/rules/rest_time_rule.dart';
+import 'package:shift_planner/features/schedule/domain/rules/rule.dart';
+import 'package:shift_planner/features/schedule/domain/rules/rule_violation.dart';
+import 'package:shift_planner/features/schedule/domain/rules/schedule_context.dart';
+import 'package:shift_planner/features/schedule/domain/rules/seller_coverage_rule.dart';
+import 'package:shift_planner/features/schedule/domain/rules/shift_length_rule.dart';
+import 'package:shift_planner/features/schedule/domain/rules/shift_overlap_rule.dart';
+import 'package:shift_planner/features/schedule/domain/rules/student_weekday_rule.dart';
 
 /// Runs all planning rules. The only class the app talks to.
 final class RulesEngine {

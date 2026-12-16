@@ -1,9 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shift_planner/features/employees/domain/entities/person.dart';
-import 'package:shift_planner/features/schedule/domain/entities/rules/rule_violation.dart';
-import 'package:shift_planner/features/schedule/domain/entities/rules/student_weekday_rule.dart';
-import 'package:shift_planner/features/schedule/domain/entities/schedule_context.dart';
 import 'package:shift_planner/features/schedule/domain/entities/shift.dart';
+import 'package:shift_planner/features/schedule/domain/rules/rule_violation.dart';
+import 'package:shift_planner/features/schedule/domain/rules/schedule_context.dart';
+import 'package:shift_planner/features/schedule/domain/rules/student_weekday_rule.dart';
 
 void main() {
   const rule = StudentWeekdayRule();

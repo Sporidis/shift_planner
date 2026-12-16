@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:shift_planner/features/schedule/domain/entities/rules/rule_violation.dart';
+import 'package:shift_planner/features/schedule/domain/rules/rule_violation.dart';
 
 void main() {
   test('toString shows the rule, severity and shift', () {

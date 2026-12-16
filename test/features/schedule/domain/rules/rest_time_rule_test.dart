@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:shift_planner/features/schedule/domain/entities/rules/rest_time_rule.dart';
-import 'package:shift_planner/features/schedule/domain/entities/rules/rule_violation.dart';
-import 'package:shift_planner/features/schedule/domain/entities/schedule_context.dart';
 import 'package:shift_planner/features/schedule/domain/entities/shift.dart';
+import 'package:shift_planner/features/schedule/domain/rules/rest_time_rule.dart';
+import 'package:shift_planner/features/schedule/domain/rules/rule_violation.dart';
+import 'package:shift_planner/features/schedule/domain/rules/schedule_context.dart';
 
 void main() {
   const rule = RestTimeRule();

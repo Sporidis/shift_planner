@@ -15,6 +15,7 @@ final class ScheduleContext {
     this.openingHours = const [],
     this.closures = const [],
     this.absences = const [],
+    this.weekStart,
   });
 
   final List<Shift> shifts;
@@ -25,6 +26,12 @@ final class ScheduleContext {
   final List<OpeningHours> openingHours;
   final List<Closure> closures;
   final List<Absence> absences;
+
+  /// Monday (midnight) of the week being judged.
+  ///
+  /// Needed by week rules that look at every day, such as seller coverage.
+  /// `null` when only single shifts are checked.
+  final DateTime? weekStart;
 
   /// The other shifts of [shift]'s person, without [shift] itself.
   ///

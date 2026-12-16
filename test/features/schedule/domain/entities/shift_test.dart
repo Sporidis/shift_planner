@@ -114,4 +114,12 @@ void main() {
       expect(shift, isNot(shift.copyWith(end: DateTime(2026, 12, 7, 13))));
     });
   });
+
+  test('toString shows id, person, location and times', () {
+    expect(
+      shiftAt(8, 12).toString(),
+      'Shift(s1, p1 @ loc1, '
+      '2026-12-07 08:00:00.000-2026-12-07 12:00:00.000)',
+    );
+  });
 }

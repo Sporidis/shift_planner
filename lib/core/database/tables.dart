@@ -6,7 +6,10 @@ class Locations extends Table {
   TextColumn get name => text().unique()();
   TextColumn get type => text()(); // 'shop' | 'bakehouse'
   TextColumn get colorKey => text()(); // LocationColor name
-  TextColumn get personInChargeId => text().nullable()();
+  /// The lead of this location. Inserted after the people, because
+  /// people also refer to locations (a circle of foreign keys).
+  TextColumn get personInChargeId =>
+      text().nullable().references(People, #id)();
 
   @override
   Set<Column> get primaryKey => {id};
@@ -51,8 +54,9 @@ class OpeningHoursTable extends Table {
 @DataClassName('ClosureRow')
 class Closures extends Table {
   TextColumn get locationId => text().references(Locations, #id)();
+  /// The closed day, always at midnight (date only, no time).
   DateTimeColumn get date => dateTime()();
-  TextColumn get reason => text().nullable()(); // Optional reason for closure
+  TextColumn get reason => text()();
 
   @override
   Set<Column> get primaryKey => {locationId, date};
@@ -63,22 +67,28 @@ class Shifts extends Table {
   TextColumn get id => text()();
   TextColumn get personId => text().references(People, #id)();
   TextColumn get locationId => text().references(Locations, #id)();
-  DateTimeColumn get start => dateTime()();
-  DateTimeColumn get end => dateTime()();
+  DateTimeColumn get start => dateTime().named('start_at')();
+  DateTimeColumn get end => dateTime().named('end_at')();
 
   @override
   Set<Column> get primaryKey => {id};
+
+  @override
+  List<String> get customConstraints => ['CHECK (end_at > start_at)'];
 }
 
 @DataClassName('AbsenceRow')
 class Absences extends Table {
   TextColumn get id => text()();
   TextColumn get personId => text().references(People, #id)();
-  DateTimeColumn get start => dateTime()();
-  DateTimeColumn get end => dateTime()();
+  DateTimeColumn get start => dateTime().named('start_at')();
+  DateTimeColumn get end => dateTime().named('end_at')();
   TextColumn get type => text()();
   TextColumn get reason => text().nullable()();
 
   @override
   Set<Column> get primaryKey => {id};
+
+  @override
+  List<String> get customConstraints => ['CHECK (end_at > start_at)'];
 }

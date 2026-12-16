@@ -9,6 +9,7 @@ final class Closure {
   });
 
   final String locationId;
+
   /// The closed day, always at midnight (date only, no time).
   final DateTime date;
   final String reason;

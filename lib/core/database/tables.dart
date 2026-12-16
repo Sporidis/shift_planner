@@ -27,11 +27,20 @@ class People extends Table {
   Set<Column> get primaryKey => {id};
 }
 
-@DataClassName('OpeningHourRow')
-class OpeningHours extends Table {
+/// Opening hours per location per weekday. A missing row means closed.
+@DataClassName('OpeningHoursRow')
+class OpeningHoursTable extends Table {
+  @override
+  String get tableName => 'opening_hours';
+
   TextColumn get locationId => text().references(Locations, #id)();
-  IntColumn get weekday =>
-      integer()(); // 1 = Monday, 2 = Tuesday, ..., 7 = Sunday
+
+  /// 1 = Monday … 7 = Sunday, same as DateTime.weekday.
+  // Drift reads this getter at build time; the generated column replaces it.
+  // ignore: recursive_getters
+  IntColumn get weekday => integer().check(weekday.isBetweenValues(1, 7))();
+
+  /// Minutes since midnight, e.g. 420 for 07:00.
   IntColumn get opensAtMinutes => integer()();
   IntColumn get closesAtMinutes => integer()();
 

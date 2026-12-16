@@ -6,7 +6,7 @@ import 'package:meta/meta.dart';
 /// caller cannot forget the failure case.
 @immutable
 sealed class Result<T> {
-  const Result();
+  const new();
 
   /// Whether this is an [Ok].
   bool get isOk => this is Ok<T>;
@@ -14,7 +14,7 @@ sealed class Result<T> {
 
 /// A success, carrying [value]. For `Result<void>`, use `const Ok(null)`.
 final class Ok<T> extends Result<T> {
-  const Ok(this.value);
+  const new(this.value);
 
   final T value;
 
@@ -30,7 +30,7 @@ final class Ok<T> extends Result<T> {
 
 /// A failure, carrying why it failed.
 final class Err<T> extends Result<T> {
-  const Err(this.failure);
+  const new(this.failure);
 
   final Failure failure;
 
@@ -47,12 +47,12 @@ final class Err<T> extends Result<T> {
 /// Why something failed, in terms the UI can act on.
 @immutable
 sealed class Failure {
-  const Failure();
+  const new();
 }
 
 /// The thing to change does not exist (anymore).
 final class NotFound extends Failure {
-  const NotFound();
+  const new();
 
   @override
   bool operator ==(Object other) => other is NotFound;
@@ -67,7 +67,7 @@ final class NotFound extends Failure {
 /// The data breaks a rule of the store, such as a missing person or
 /// location.
 final class Conflict extends Failure {
-  const Conflict(this.message);
+  const new(this.message);
 
   final String message;
 
@@ -84,7 +84,7 @@ final class Conflict extends Failure {
 
 /// Anything else: a bug, or (in V2) the network.
 final class Unexpected extends Failure {
-  const Unexpected(this.error);
+  const new(this.error);
 
   final Object error;
 

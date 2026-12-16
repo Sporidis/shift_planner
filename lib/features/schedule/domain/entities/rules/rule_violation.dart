@@ -40,3 +40,10 @@ final class RuleViolation {
   @override
   String toString() => 'RuleViolation($rule, $severity, shift: $shiftId)';
 }
+
+/// Helpers on a list of violations.
+extension RuleViolations on Iterable<RuleViolation> {
+  /// Whether any violation stops the shift from being saved.
+  bool get hasBlocking =>
+      any((violation) => violation.severity == Severity.block);
+}

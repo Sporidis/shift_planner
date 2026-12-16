@@ -63,7 +63,7 @@ void main() {
 
       expect(find.byType(BackdropFilter), findsOneWidget);
     });
-    
+
     testWidgets('only pop has a shadow', (tester) async {
       await tester.pumpWidget(
         _wrap(const Surface(level: SurfaceLevel.pop, child: SizedBox())),

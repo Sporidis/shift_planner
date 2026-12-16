@@ -3,7 +3,9 @@ import 'package:shift_planner/features/schedule/domain/entities/shift.dart';
 
 void main() {
   Shift buildShift({
-    required DateTime start, required DateTime end, String id = 's1',
+    required DateTime start,
+    required DateTime end,
+    String id = 's1',
   }) =>
       Shift(id: id, personId: 'p1', locationId: 'loc1', start: start, end: end);
 
@@ -111,5 +113,13 @@ void main() {
       expect(shift, isNot(shift.copyWith(start: DateTime(2026, 12, 7, 9))));
       expect(shift, isNot(shift.copyWith(end: DateTime(2026, 12, 7, 13))));
     });
+  });
+
+  test('toString shows id, person, location and times', () {
+    expect(
+      shiftAt(8, 12).toString(),
+      'Shift(s1, p1 @ loc1, '
+      '2026-12-07 08:00:00.000-2026-12-07 12:00:00.000)',
+    );
   });
 }

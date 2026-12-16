@@ -56,6 +56,26 @@ void main() {
       expect(result.warn, lightTokens.warn);
       expect(result.locationColors, same(lightTokens.locationColors));
     });
+
+    test('replaces the pop shadow when given', () {
+      const shadow = [BoxShadow(blurRadius: 4)];
+
+      final result = lightTokens.copyWith(popShadow: shadow);
+
+      expect(result.popShadow, same(shadow));
+      expect(result.blur, lightTokens.blur);
+    });
+
+    test('keeps every field when nothing is given', () {
+      final result = lightTokens.copyWith();
+
+      expect(result.warn, lightTokens.warn);
+      expect(result.warnText, lightTokens.warnText);
+      expect(result.faint, lightTokens.faint);
+      expect(result.focus, lightTokens.focus);
+      expect(result.popShadow, same(lightTokens.popShadow));
+      expect(result.blur, lightTokens.blur);
+    });
   });
 
   testWidgets('AppTokens.of reads the tokens from the theme', (tester) async {

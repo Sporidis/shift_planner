@@ -55,8 +55,7 @@ void main() {
     });
 
     test('archive does not change the original', () {
-      final person = buildPerson()
-      ..archive(archivedAt);
+      final person = buildPerson()..archive(archivedAt);
 
       expect(person.isActive, isTrue);
     });

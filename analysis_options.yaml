@@ -8,6 +8,8 @@ analyzer:
     - ios/**
     - web/**
     - windows/**
+    # Its own project with its own packages, analyzed in its own CI job.
+    - widgetbook/**
 
 linter:
   rules:

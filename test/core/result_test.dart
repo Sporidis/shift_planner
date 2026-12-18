@@ -91,4 +91,14 @@ void main() {
     expect(const Conflict('x').toString(), 'Conflict(x)');
     expect(const Unexpected('x').toString(), 'Unexpected(x)');
   });
+
+  test('equal results and failures share a hashCode', () {
+    expect(
+      const Err<int>(NotFound()).hashCode,
+      const Err<int>(NotFound()).hashCode,
+    );
+    expect(const NotFound().hashCode, const NotFound().hashCode);
+    expect(const Conflict('x').hashCode, const Conflict('x').hashCode);
+    expect(const Unexpected('x').hashCode, const Unexpected('x').hashCode);
+  });
 }

@@ -1,3 +1,6 @@
+// Table definitions are only read by drift's code generator at build
+// time, never run by the app, so line coverage means nothing here.
+// coverage:ignore-file
 import 'package:drift/drift.dart';
 
 @DataClassName('LocationRow')
@@ -54,6 +57,7 @@ class OpeningHoursTable extends Table {
 @DataClassName('ClosureRow')
 class Closures extends Table {
   TextColumn get locationId => text().references(Locations, #id)();
+
   /// The closed day, always at midnight (date only, no time).
   DateTimeColumn get date => dateTime()();
   TextColumn get reason => text()();

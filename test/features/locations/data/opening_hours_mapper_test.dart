@@ -22,9 +22,7 @@ void main() {
       closesAt: Duration(hours: 18, minutes: 30),
     );
 
-    await db
-        .into(db.openingHoursTable)
-        .insert(openingHoursToCompanion(hours));
+    await db.into(db.openingHoursTable).insert(openingHoursToCompanion(hours));
     final row = await db.select(db.openingHoursTable).getSingle();
 
     expect(row.opensAtMinutes, 420);

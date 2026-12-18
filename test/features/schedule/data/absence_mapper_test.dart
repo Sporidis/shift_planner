@@ -16,9 +16,9 @@ void main() {
   tearDown(() => db.close());
 
   Future<Absence> roundTrip(Absence absence) async {
-    await db.into(db.absences).insertOnConflictUpdate(
-      absenceToCompanion(absence),
-    );
+    await db
+        .into(db.absences)
+        .insertOnConflictUpdate(absenceToCompanion(absence));
     final row = await db.select(db.absences).getSingle();
     return absenceFromRow(row);
   }

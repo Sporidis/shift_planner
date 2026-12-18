@@ -12,7 +12,7 @@ void main() {
     });
 
     test('crosses into the previous month and year', () {
-      expect(mondayOf(DateTime(2027, 1, 1)), DateTime(2026, 12, 28));
+      expect(mondayOf(DateTime(2027)), DateTime(2026, 12, 28));
     });
 
     test('stays at midnight in the week the clocks change', () {

@@ -38,7 +38,7 @@ final class RulesEngine {
 
   /// For the issues panel: everything wrong in the week.
   List<RuleViolation> checkWeek(ScheduleContext context) => [
-    for (final shift in context.shifts) ...checkShift(shift, context),
+    for (final shift in context.shiftsInWeek) ...checkShift(shift, context),
     for (final rule in weekRules) ...rule.check(context),
   ];
 }

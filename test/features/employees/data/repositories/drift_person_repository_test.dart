@@ -132,10 +132,7 @@ void main() {
     });
 
     test('restore fails with NotFound for an unknown id', () async {
-      expect(
-        await repository.restore('nobody'),
-        const Err<void>(NotFound()),
-      );
+      expect(await repository.restore('nobody'), const Err<void>(NotFound()));
     });
   });
 }

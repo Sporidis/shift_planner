@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show ProviderListenable;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shift_planner/core/database/app_database.dart';
 import 'package:shift_planner/core/database/database_provider.dart';
@@ -18,4 +19,13 @@ import 'test_database.dart';
     await db.close();
   });
   return (container: container, db: db);
+}
+
+extension ListenFuture on ProviderContainer {
+  /// The first value of [provider], read while something listens to it.
+  ///
+  /// Riverpod 3 pauses providers that nobody listens to, and a paused
+  /// stream never emits: a plain `read(provider.future)` can wait forever.
+  Future<T> listenFuture<T>(ProviderListenable<Future<T>> provider) =>
+      listen(provider, (_, _) {}).read();
 }

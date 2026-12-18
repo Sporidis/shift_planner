@@ -5,15 +5,16 @@ import 'package:shift_planner/features/schedule/domain/rules/schedule_context.da
 /// Warns when a person is scheduled for more hours than their contract.
 ///
 /// Only a warning: overtime is allowed, but Sarah wants to see it.
-/// Assumes [ScheduleContext.shifts] holds exactly one week.
+/// With a [ScheduleContext.weekStart], only shifts that start in that week
+/// count: the context may also hold the days around it, for other rules.
 final class OverContractRule implements WeekRule {
   const new();
 
   @override
   List<RuleViolation> check(ScheduleContext context) {
-    // Step 1: add up the scheduled time per person.
+    // Step 1: add up the scheduled time per person, within the week.
     final scheduled = <String, Duration>{};
-    for (final shift in context.shifts) {
+    for (final shift in context.shiftsInWeek) {
       scheduled[shift.personId] =
           (scheduled[shift.personId] ?? Duration.zero) + shift.duration;
     }

@@ -32,16 +32,16 @@ void main() {
 
     return ScheduleContext(
       weekStart: monday,
-      shifts: await DriftShiftRepository(
-        db,
-      ).watchBetween(monday, nextMonday).first,
+      shifts: await DriftShiftRepository(db)
+          .watchBetween(monday, nextMonday)
+          .first,
       people: {for (final p in people) p.id: p},
       locations: {for (final l in places) l.id: l},
       openingHours: await locations.watchOpeningHours().first,
       closures: await locations.watchClosures().first,
-      absences: await DriftAbsenceRepository(
-        db,
-      ).watchBetween(monday, nextMonday).first,
+      absences: await DriftAbsenceRepository(db)
+          .watchBetween(monday, nextMonday)
+          .first,
     );
   }
 
@@ -113,9 +113,9 @@ void main() {
 
     await seed(other, weekStart: DateTime(2026, 12, 28));
 
-    final shifts = await DriftShiftRepository(
-      other,
-    ).watchBetween(DateTime(2026, 12, 28), DateTime(2027, 1, 4)).first;
+    final shifts = await DriftShiftRepository(other)
+        .watchBetween(DateTime(2026, 12, 28), DateTime(2027, 1, 4))
+        .first;
     expect(shifts, isNotEmpty);
     expect(shifts.last.start.year, 2027);
   });

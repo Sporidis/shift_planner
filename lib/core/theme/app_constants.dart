@@ -43,3 +43,9 @@ abstract final class AppMotion {
   /// Fast start, soft landing. Same curve as the design.
   static const Curve curve = Cubic(0.2, 0, 0, 1);
 }
+
+/// Screen widths where the layout changes.
+abstract final class AppBreakpoints {
+  /// From here on: sidebar and timeline. Below: bottom bar and list.
+  static const double wide = 900;
+}

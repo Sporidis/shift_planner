@@ -23,6 +23,8 @@ class AppDatabase extends _$AppDatabase {
     },
   );
 
+  // Opens the real on-device database; tests always pass an in-memory one.
+  // coverage:ignore-start
   static QueryExecutor _open() => driftDatabase(
     name: 'shift_planner',
     web: DriftWebOptions(
@@ -30,4 +32,5 @@ class AppDatabase extends _$AppDatabase {
       driftWorker: Uri.parse('drift_worker.js'),
     ),
   );
+  // coverage:ignore-end
 }

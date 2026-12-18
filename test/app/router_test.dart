@@ -4,12 +4,15 @@ import 'package:shift_planner/app/app.dart';
 import 'package:shift_planner/app/app_shell.dart';
 import 'package:shift_planner/app/router.dart';
 import 'package:shift_planner/app/routes.dart';
+import 'package:shift_planner/features/auth/presentation/login_page.dart';
+import 'package:shift_planner/features/auth/presentation/providers/auth_provider.dart';
 
 void main() {
   late ProviderContainer container;
 
   Future<void> pumpApp(WidgetTester tester) async {
     container = ProviderContainer.test();
+    container.read(authProvider.notifier).signInAsManager();
     await tester.pumpWidget(
       UncontrolledProviderScope(container: container, child: const App()),
     );
@@ -34,7 +37,6 @@ void main() {
       (Routes.employees, 'Employees Page'),
       (Routes.locations, 'Locations Page'),
       (Routes.myShifts, 'My Shifts Page'),
-      (Routes.login, 'Login Page'),
       (Routes.schedule, 'Schedule Page'),
     ]) {
       await goTo(tester, path);
@@ -50,5 +52,36 @@ void main() {
 
     await goTo(tester, Routes.myShifts);
     expect(find.byType(AppShell), findsNothing);
+  });
+
+  testWidgets('signing in on the login page opens the schedule', (
+    tester,
+  ) async {
+    container = ProviderContainer.test();
+    await tester.pumpWidget(
+      UncontrolledProviderScope(container: container, child: const App()),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Login Page'), findsOneWidget);
+
+    await tester.tap(find.byKey(LoginPage.managerButtonKey));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Schedule Page'), findsOneWidget);
+  });
+
+  testWidgets('signing in as an employee opens their own shifts', (
+    tester,
+  ) async {
+    container = ProviderContainer.test();
+    await tester.pumpWidget(
+      UncontrolledProviderScope(container: container, child: const App()),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(LoginPage.employeeButtonKey));
+    await tester.pumpAndSettle();
+
+    expect(find.text('My Shifts Page'), findsOneWidget);
   });
 }

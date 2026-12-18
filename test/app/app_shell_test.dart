@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shift_planner/app/app.dart';
+import 'package:shift_planner/features/auth/presentation/providers/auth_provider.dart';
 
 void main() {
   /// Pumps the app in a window [width] pixels wide.
@@ -11,7 +12,11 @@ void main() {
       ..devicePixelRatio = 1;
     addTearDown(tester.view.reset);
 
-    await tester.pumpWidget(const ProviderScope(child: App()));
+    final container = ProviderContainer.test()
+      ..read(authProvider.notifier).signInAsManager();
+    await tester.pumpWidget(
+      UncontrolledProviderScope(container: container, child: const App()),
+    );
     await tester.pumpAndSettle();
   }
 

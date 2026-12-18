@@ -1,0 +1,57 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shift_planner/app/router.dart';
+import 'package:shift_planner/app/routes.dart';
+import 'package:shift_planner/features/auth/domain/entities/session.dart';
+
+void main() {
+  const manager = Session.manager();
+  const employee = Session.employee('lien');
+
+  group('signed out', () {
+    test('goes to login from any page', () {
+      expect(redirectFor(null, Routes.schedule), Routes.login);
+      expect(redirectFor(null, Routes.myShifts), Routes.login);
+    });
+
+    test('may stay on login', () {
+      expect(redirectFor(null, Routes.login), isNull);
+    });
+  });
+
+  group('manager', () {
+    test('leaves login for the schedule', () {
+      expect(redirectFor(manager, Routes.login), Routes.schedule);
+    });
+
+    test('may open every page', () {
+      for (final page in [
+        Routes.schedule,
+        Routes.employees,
+        Routes.locations,
+        Routes.myShifts,
+      ]) {
+        expect(redirectFor(manager, page), isNull, reason: page);
+      }
+    });
+  });
+
+  group('employee', () {
+    test('leaves login for their own shifts', () {
+      expect(redirectFor(employee, Routes.login), Routes.myShifts);
+    });
+
+    test('is sent back from the manager pages', () {
+      for (final page in [
+        Routes.schedule,
+        Routes.employees,
+        Routes.locations,
+      ]) {
+        expect(redirectFor(employee, page), Routes.myShifts, reason: page);
+      }
+    });
+
+    test('may stay on their own shifts', () {
+      expect(redirectFor(employee, Routes.myShifts), isNull);
+    });
+  });
+}

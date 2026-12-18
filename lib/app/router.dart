@@ -2,7 +2,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shift_planner/app/app_shell.dart';
 import 'package:shift_planner/app/routes.dart';
+import 'package:shift_planner/features/auth/domain/entities/session.dart';
 import 'package:shift_planner/features/auth/presentation/login_page.dart';
+import 'package:shift_planner/features/auth/presentation/providers/auth_provider.dart';
 import 'package:shift_planner/features/employees/presentation/employees_page.dart';
 import 'package:shift_planner/features/locations/presentation/locations_page.dart';
 import 'package:shift_planner/features/schedule/presentation/my_shifts_page.dart';
@@ -11,6 +13,8 @@ import 'package:shift_planner/features/schedule/presentation/schedule_page.dart'
 final routerProvider = Provider<GoRouter>((ref) {
   final router = GoRouter(
     initialLocation: Routes.schedule,
+    redirect: (context, state) =>
+        redirectFor(ref.read(authProvider), state.matchedLocation),
     routes: [
       GoRoute(
         path: Routes.login,
@@ -54,6 +58,30 @@ final routerProvider = Provider<GoRouter>((ref) {
     ],
   );
 
-  ref.onDispose(router.dispose);
+  ref
+    // Signing in or out re-runs the redirect on the current page.
+    ..listen(authProvider, (_, _) => router.refresh())
+    ..onDispose(router.dispose);
   return router;
 });
+
+/// Where to send someone instead, or `null` to let them through.
+///
+/// A plain function, so every case can be tested without widgets.
+String? redirectFor(Session? session, String location) {
+  final atLogin = location == Routes.login;
+
+  if (session == null) return atLogin ? null : Routes.login;
+
+  final home = switch (session.role) {
+    Role.manager => Routes.schedule,
+    Role.employee => Routes.myShifts,
+  };
+  if (atLogin) return home;
+
+  // Employees only have their own shifts; the manager may open every page.
+  if (session.role == Role.employee && location != Routes.myShifts) {
+    return Routes.myShifts;
+  }
+  return null;
+}

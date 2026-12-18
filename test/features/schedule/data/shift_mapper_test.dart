@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shift_planner/core/database/app_database.dart';
-import 'package:shift_planner/features/schedule/data/shift_mapper.dart';
+import 'package:shift_planner/features/schedule/data/mappers/shift_mapper.dart';
 import 'package:shift_planner/features/schedule/domain/entities/shift.dart';
 
 import '../../../helpers/test_database.dart';

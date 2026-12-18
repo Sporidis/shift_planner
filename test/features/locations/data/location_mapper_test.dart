@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shift_planner/core/database/app_database.dart';
 import 'package:shift_planner/core/theme/location_color.dart';
-import 'package:shift_planner/features/locations/data/location_mapper.dart';
+import 'package:shift_planner/features/locations/data/mappers/location_mapper.dart';
 import 'package:shift_planner/features/locations/domain/entities/location.dart';
 
 import '../../../helpers/test_database.dart';

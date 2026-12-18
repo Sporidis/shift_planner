@@ -2,7 +2,7 @@ import 'package:drift/drift.dart';
 import 'package:shift_planner/core/database/app_database.dart';
 import 'package:shift_planner/core/database/guard_write.dart';
 import 'package:shift_planner/core/result.dart';
-import 'package:shift_planner/features/schedule/data/absence_mapper.dart';
+import 'package:shift_planner/features/schedule/data/mappers/absence_mapper.dart';
 import 'package:shift_planner/features/schedule/domain/entities/absence.dart';
 import 'package:shift_planner/features/schedule/domain/repositories/absence_repository.dart';
 

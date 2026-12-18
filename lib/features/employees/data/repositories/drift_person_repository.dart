@@ -2,7 +2,7 @@ import 'package:drift/drift.dart';
 import 'package:shift_planner/core/database/app_database.dart';
 import 'package:shift_planner/core/database/guard_write.dart';
 import 'package:shift_planner/core/result.dart';
-import 'package:shift_planner/features/employees/data/person_mapper.dart';
+import 'package:shift_planner/features/employees/data/mappers/person_mapper.dart';
 import 'package:shift_planner/features/employees/domain/entities/person.dart';
 import 'package:shift_planner/features/employees/domain/repositories/person_repository.dart';
 

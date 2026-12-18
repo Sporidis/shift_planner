@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shift_planner/core/database/app_database.dart';
-import 'package:shift_planner/features/locations/data/opening_hours_mapper.dart';
+import 'package:shift_planner/features/locations/data/mappers/opening_hours_mapper.dart';
 import 'package:shift_planner/features/locations/domain/entities/opening_hours.dart';
 
 import '../../../helpers/test_database.dart';

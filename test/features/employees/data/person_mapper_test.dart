@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shift_planner/core/database/app_database.dart';
-import 'package:shift_planner/features/employees/data/person_mapper.dart';
+import 'package:shift_planner/features/employees/data/mappers/person_mapper.dart';
 import 'package:shift_planner/features/employees/domain/entities/person.dart';
 
 import '../../../helpers/test_database.dart';

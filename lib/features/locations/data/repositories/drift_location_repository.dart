@@ -1,8 +1,8 @@
 import 'package:drift/drift.dart';
 import 'package:shift_planner/core/database/app_database.dart';
-import 'package:shift_planner/features/locations/data/closure_mapper.dart';
-import 'package:shift_planner/features/locations/data/location_mapper.dart';
-import 'package:shift_planner/features/locations/data/opening_hours_mapper.dart';
+import 'package:shift_planner/features/locations/data/mappers/closure_mapper.dart';
+import 'package:shift_planner/features/locations/data/mappers/location_mapper.dart';
+import 'package:shift_planner/features/locations/data/mappers/opening_hours_mapper.dart';
 import 'package:shift_planner/features/locations/domain/entities/closure.dart';
 import 'package:shift_planner/features/locations/domain/entities/location.dart';
 import 'package:shift_planner/features/locations/domain/entities/opening_hours.dart';

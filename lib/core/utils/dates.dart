@@ -1,3 +1,5 @@
+import 'package:intl/intl.dart';
+
 /// The Monday of [date]'s week, at midnight.
 ///
 /// Uses calendar days, not `Duration(days: n)`: a day is 23 or 25 hours in
@@ -7,3 +9,33 @@ DateTime mondayOf(DateTime date) => DateTime(
   date.month,
   date.day - (date.weekday - DateTime.monday),
 );
+
+/// The ISO 8601 week number of [date]: weeks start on Monday, and week 1
+/// is the week that holds the year's first Thursday.
+int isoWeekOf(DateTime date) {
+  // UTC, so a clock change cannot make a day 23 hours long.
+  final thursday = DateTime.utc(
+    date.year,
+    date.month,
+    date.day - date.weekday + DateTime.thursday,
+  );
+  final dayOfYear = thursday.difference(DateTime.utc(thursday.year)).inDays;
+  return dayOfYear ~/ 7 + 1;
+}
+
+/// The days of the week starting at [monday], e.g. "14–20 December 2026".
+///
+/// Across months: "30 November – 6 December 2026"; across years:
+/// "28 December 2026 – 3 January 2027".
+String weekRangeLabel(DateTime monday) {
+  final sunday = DateTime(monday.year, monday.month, monday.day + 6);
+  final full = DateFormat('d MMMM y');
+
+  if (monday.year != sunday.year) {
+    return '${full.format(monday)} - ${full.format(sunday)}';
+  }
+  if (monday.month != sunday.month) {
+    return '${DateFormat('d MMMM').format(monday)} - ${full.format(sunday)}';
+  }
+  return '${monday.day}-${full.format(sunday)}';
+}

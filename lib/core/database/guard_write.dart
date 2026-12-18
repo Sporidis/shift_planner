@@ -7,7 +7,7 @@ import 'package:shift_planner/core/result.dart';
 /// are not caught on purpose, so they surface instead of hiding.
 ///
 /// SQLite reports constraint failures with the same text on every
-/// platform, which is why they are recognised by their message.
+/// platform, which is why they are recognized by their message.
 Future<Result<void>> guardWrite(Future<void> Function() write) async {
   try {
     await write();

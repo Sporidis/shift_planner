@@ -6,10 +6,10 @@ import 'package:shift_planner/core/database/app_database.dart';
 ///
 /// Tests always override it with an in-memory database (see
 /// `test/helpers/test_container.dart`), so this factory, which opens the
-/// real on-device database, only runs in the app.
+/// real on-device database (with demo data), only runs in the app.
 // coverage:ignore-start
 final appDatabaseProvider = Provider<AppDatabase>((ref) {
-  final db = AppDatabase();
+  final db = AppDatabase.demo();
   ref.onDispose(db.close);
   return db;
 });

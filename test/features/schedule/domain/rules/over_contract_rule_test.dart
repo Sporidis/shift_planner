@@ -8,14 +8,15 @@ import 'package:shift_planner/features/schedule/domain/rules/schedule_context.da
 void main() {
   const rule = OverContractRule();
 
-  /// A shift of [personId] on [day] Dec 2026, from 08:00, lasting [hours].
+  /// A shift of [personId] on [day] Dec 2026, from [hour], lasting [hours].
   Shift shift({
     required String id,
     required String personId,
     required int hours,
     int day = 7,
+    int hour = 8,
   }) {
-    final start = DateTime(2026, 12, day, 8);
+    final start = DateTime(2026, 12, day, hour);
     return Shift(
       id: id,
       personId: personId,
@@ -29,10 +30,12 @@ void main() {
   ScheduleContext contextWith({
     required List<Person> people,
     required List<Shift> shifts,
+    DateTime? weekStart,
   }) {
     return ScheduleContext(
       shifts: shifts,
       people: {for (final person in people) person.id: person},
+      weekStart: weekStart,
     );
   }
 
@@ -179,5 +182,57 @@ void main() {
     );
 
     expect(rule.check(context), hasLength(1));
+  });
+
+  group('with a weekStart', () {
+    // Monday 7 Dec 2026, so the week runs until (not including) 14 Dec.
+    final monday = DateTime(2026, 12, 7);
+
+    test('ignores shifts before and after the week', () {
+      final context = contextWith(
+        weekStart: monday,
+        people: [createPerson(id: 'p1', contractHours: 8)],
+        shifts: [
+          shift(id: 'sun', personId: 'p1', hours: 8, day: 6),
+          shift(id: 'mon', personId: 'p1', hours: 8),
+          shift(id: 'next', personId: 'p1', hours: 8, day: 14),
+        ],
+      );
+
+      expect(rule.check(context), isEmpty);
+    });
+
+    test('still warns for overtime inside the week', () {
+      final context = contextWith(
+        weekStart: monday,
+        people: [createPerson(id: 'p1', contractHours: 8)],
+        shifts: [
+          shift(id: 's1', personId: 'p1', hours: 8),
+          shift(id: 's2', personId: 'p1', hours: 8, day: 8),
+        ],
+      );
+
+      expect(rule.check(context).single.personId, 'p1');
+    });
+
+    test('counts a shift starting exactly at Monday midnight', () {
+      final context = contextWith(
+        weekStart: monday,
+        people: [createPerson(id: 'p1', contractHours: 4)],
+        shifts: [shift(id: 's1', personId: 'p1', hours: 8, hour: 0)],
+      );
+
+      expect(rule.check(context), hasLength(1));
+    });
+
+    test('ignores a shift starting exactly at the next Monday', () {
+      final context = contextWith(
+        weekStart: monday,
+        people: [createPerson(id: 'p1', contractHours: 4)],
+        shifts: [shift(id: 's1', personId: 'p1', hours: 8, day: 14, hour: 0)],
+      );
+
+      expect(rule.check(context), isEmpty);
+    });
   });
 }

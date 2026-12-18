@@ -39,4 +39,19 @@ final class ScheduleContext {
   Iterable<Shift> otherShiftsOf(Shift shift) => shifts.where(
     (other) => other.personId == shift.personId && other.id != shift.id,
   );
+
+  /// The shifts that start in the week of [weekStart], or all [shifts] when
+  /// there is no [weekStart].
+  ///
+  /// [shifts] may also hold the days around the week, so rest time can be
+  /// checked across Sunday night and Monday morning. Those shifts are only
+  /// context: they are judged with their own week.
+  Iterable<Shift> get shiftsInWeek {
+    final start = weekStart;
+    if (start == null) return shifts;
+    final end = DateTime(start.year, start.month, start.day + 7);
+    return shifts.where(
+      (shift) => !shift.start.isBefore(start) && shift.start.isBefore(end),
+    );
+  }
 }

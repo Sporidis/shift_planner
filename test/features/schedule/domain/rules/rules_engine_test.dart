@@ -110,6 +110,29 @@ void main() {
 
       expect(violations.single.rule, RuleId.overContract);
     });
+
+    test('only judges the shifts that start in the week', () {
+      const engine = RulesEngine(
+        shiftRules: [_FakeShiftRule(RuleId.restTime, Severity.warn)],
+        weekRules: [],
+      );
+      final sundayBefore = Shift(
+        id: 'sunday',
+        personId: 'p1',
+        locationId: 'loc1',
+        start: DateTime(2026, 12, 6, 20),
+        end: DateTime(2026, 12, 6, 23),
+      );
+
+      final violations = engine.checkWeek(
+        ScheduleContext(
+          weekStart: DateTime(2026, 12, 7),
+          shifts: [sundayBefore, shift('s1')],
+        ),
+      );
+
+      expect(violations.map((violation) => violation.shiftId), ['s1']);
+    });
   });
 
   group('hasBlocking', () {

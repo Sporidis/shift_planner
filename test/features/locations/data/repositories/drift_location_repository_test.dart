@@ -42,10 +42,7 @@ void main() {
   );
 
   test('watchAll returns locations sorted by name', () async {
-    await insertLocations([
-      location('b', 'Zottegem'),
-      location('a', 'Brugge'),
-    ]);
+    await insertLocations([location('b', 'Zottegem'), location('a', 'Brugge')]);
 
     final locations = await repository.watchAll().first;
 

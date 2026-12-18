@@ -1,4 +1,3 @@
-import 'package:shift_planner/features/schedule/domain/entities/shift.dart';
 import 'package:shift_planner/features/schedule/domain/rules/rule.dart';
 import 'package:shift_planner/features/schedule/domain/rules/rule_violation.dart';
 import 'package:shift_planner/features/schedule/domain/rules/schedule_context.dart';
@@ -15,8 +14,7 @@ final class OverContractRule implements WeekRule {
   List<RuleViolation> check(ScheduleContext context) {
     // Step 1: add up the scheduled time per person, within the week.
     final scheduled = <String, Duration>{};
-    for (final shift in context.shifts) {
-      if (!_isInWeek(shift, context.weekStart)) continue;
+    for (final shift in context.shiftsInWeek) {
       scheduled[shift.personId] =
           (scheduled[shift.personId] ?? Duration.zero) + shift.duration;
     }
@@ -35,15 +33,4 @@ final class OverContractRule implements WeekRule {
   }
 
   Duration _contractOf(double hours) => Duration(minutes: (hours * 60).round());
-
-  /// Without a [weekStart] every shift counts.
-  bool _isInWeek(Shift shift, DateTime? weekStart) {
-    if (weekStart == null) return true;
-    final weekEnd = DateTime(
-      weekStart.year,
-      weekStart.month,
-      weekStart.day + 7,
-    );
-    return !shift.start.isBefore(weekStart) && shift.start.isBefore(weekEnd);
-  }
 }

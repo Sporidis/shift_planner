@@ -53,4 +53,20 @@ void main() {
       );
     });
   });
+  group('clockTime', () {
+    test('always has two digits', () {
+      expect(clockTime(DateTime(2026, 12, 14, 7, 5)), '07:05');
+      expect(clockTime(DateTime(2026, 12, 14, 15)), '15:00');
+    });
+  });
+
+  group('shortClockTime', () {
+    test('drops the minutes on a whole hour', () {
+      expect(shortClockTime(DateTime(2026, 12, 14, 7)), '07');
+    });
+
+    test('keeps them otherwise', () {
+      expect(shortClockTime(DateTime(2026, 12, 14, 7, 30)), '07:30');
+    });
+  });
 }

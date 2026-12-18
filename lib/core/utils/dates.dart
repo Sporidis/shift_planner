@@ -39,3 +39,13 @@ String weekRangeLabel(DateTime monday) {
   }
   return '${monday.day}-${full.format(sunday)}';
 }
+
+/// "07:00": hours and minutes, always two digits.
+String clockTime(DateTime time) =>
+    '${_twoDigits(time.hour)}:${_twoDigits(time.minute)}';
+
+/// "07" for a whole hour, "07:30" otherwise. For tight spots like a shift bar.
+String shortClockTime(DateTime time) =>
+    time.minute == 0 ? _twoDigits(time.hour) : clockTime(time);
+
+String _twoDigits(int n) => n.toString().padLeft(2, '0');

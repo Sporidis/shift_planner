@@ -85,9 +85,11 @@ String? redirectFor(Session? session, String location) {
   };
   if (atLogin || location == Routes.home) return home;
 
-  // Employees only have their own shifts; the manager may open every page.
-  if (session.role == Role.employee && location != Routes.myShifts) {
-    return Routes.myShifts;
-  }
-  return null;
+  // Each role has its own pages: the manager plans, employees see only
+  // their own shifts.
+  final allowed = switch (session.role) {
+    Role.manager => location != Routes.myShifts,
+    Role.employee => location == Routes.myShifts,
+  };
+  return allowed ? null : home;
 }

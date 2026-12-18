@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shift_planner/app/app.dart';
 import 'package:shift_planner/app/app_shell.dart';
+import 'package:shift_planner/app/employee_shell.dart';
 import 'package:shift_planner/app/router.dart';
 import 'package:shift_planner/app/routes.dart';
 import 'package:shift_planner/features/auth/presentation/login_page.dart';
@@ -37,7 +38,6 @@ void main() {
     for (final (path, title) in [
       (Routes.employees, 'Employees Page'),
       (Routes.locations, 'Locations Page'),
-      (Routes.myShifts, 'My Shifts Page'),
       (Routes.schedule, 'Schedule Page'),
     ]) {
       await goTo(tester, path);
@@ -49,10 +49,20 @@ void main() {
     await pumpApp(tester);
 
     await goTo(tester, Routes.employees);
+
     expect(find.byType(AppShell), findsOneWidget);
+    expect(find.byType(EmployeeShell), findsNothing);
+  });
+
+  testWidgets('a manager typing /my-shifts stays on the schedule', (
+    tester,
+  ) async {
+    await pumpApp(tester);
 
     await goTo(tester, Routes.myShifts);
-    expect(find.byType(AppShell), findsNothing);
+
+    expect(find.text('Schedule Page'), findsOneWidget);
+    expect(find.text('My Shifts Page'), findsNothing);
   });
 
   testWidgets('signing in on the login page opens the schedule', (
@@ -111,6 +121,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('My Shifts Page'), findsOneWidget);
+    expect(find.byType(EmployeeShell), findsOneWidget);
 
     await tester.tap(find.byKey(SignOutButton.signOutButtonKey));
     await tester.pumpAndSettle();

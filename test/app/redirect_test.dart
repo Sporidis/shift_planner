@@ -27,15 +27,15 @@ void main() {
       expect(redirectFor(manager, Routes.login), Routes.schedule);
     });
 
-    test('may open every page', () {
-      for (final page in [
-        Routes.schedule,
-        Routes.employees,
-        Routes.locations,
-        Routes.myShifts,
-      ]) {
+    test('may open the manager pages', () {
+      const pages = [Routes.schedule, Routes.employees, Routes.locations];
+      for (final page in pages) {
         expect(redirectFor(manager, page), isNull, reason: page);
       }
+    });
+
+    test('is sent back from my shifts', () {
+      expect(redirectFor(manager, Routes.myShifts), Routes.schedule);
     });
   });
 

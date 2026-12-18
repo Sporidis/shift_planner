@@ -20,8 +20,14 @@ class WidgetbookApp extends StatelessWidget {
         ViewportAddon(Viewports.all),
         MaterialThemeAddon(
           themes: [
-            WidgetbookTheme(name: 'Light', data: buildTheme(AppTheme.light)),
-            WidgetbookTheme(name: 'Dark', data: buildTheme(AppTheme.dark)),
+            WidgetbookTheme(
+              name: 'Light',
+              data: _widgetbookTheme(AppTheme.light),
+            ),
+            WidgetbookTheme(
+              name: 'Dark',
+              data: _widgetbookTheme(AppTheme.dark),
+            ),
           ],
         ),
         TextScaleAddon(min: 1),
@@ -29,4 +35,15 @@ class WidgetbookApp extends StatelessWidget {
       ],
     );
   }
+}
+
+/// Widgetbook consumes `shift_planner` as a dependency, so Flutter registers
+/// its Inter font as `packages/shift_planner/Inter`, not `Inter`. Re-point the
+/// app theme's text styles at that name; the app itself keeps plain `Inter`.
+ThemeData _widgetbookTheme(AppTheme theme) {
+  final data = buildTheme(theme);
+  return data.copyWith(
+    textTheme: data.textTheme.apply(package: 'shift_planner'),
+    primaryTextTheme: data.primaryTextTheme.apply(package: 'shift_planner'),
+  );
 }

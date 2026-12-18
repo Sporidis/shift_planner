@@ -16,6 +16,10 @@ void main() {
     test('may stay on login', () {
       expect(redirectFor(null, Routes.login), isNull);
     });
+
+    test('goes to login from home', () {
+      expect(redirectFor(null, Routes.home), Routes.login);
+    });
   });
 
   group('manager', () {
@@ -53,5 +57,10 @@ void main() {
     test('may stay on their own shifts', () {
       expect(redirectFor(employee, Routes.myShifts), isNull);
     });
+  });
+
+  test('home sends each role to their start page', () {
+    expect(redirectFor(manager, Routes.home), Routes.schedule);
+    expect(redirectFor(employee, Routes.home), Routes.myShifts);
   });
 }

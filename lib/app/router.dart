@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shift_planner/app/app_shell.dart';
+import 'package:shift_planner/app/employee_shell.dart';
 import 'package:shift_planner/app/routes.dart';
 import 'package:shift_planner/features/auth/domain/entities/session.dart';
 import 'package:shift_planner/features/auth/presentation/login_page.dart';
@@ -12,17 +13,22 @@ import 'package:shift_planner/features/schedule/presentation/schedule_page.dart'
 
 final routerProvider = Provider<GoRouter>((ref) {
   final router = GoRouter(
-    initialLocation: Routes.schedule,
+    initialLocation: Routes.home,
     redirect: (context, state) =>
         redirectFor(ref.read(authProvider), state.matchedLocation),
+    // An unknown address goes home instead of showing an error page.
+    onException: (context, state, router) => router.go(Routes.home),
     routes: [
+      // Never shown: the redirect above always sends '/' on. The route only
+      // makes '/' a valid address; its own redirect is a safety net.
+      GoRoute(path: Routes.home, redirect: (_, _) => Routes.login),
       GoRoute(
         path: Routes.login,
         builder: (context, state) => const LoginPage(),
       ),
       GoRoute(
         path: Routes.myShifts,
-        builder: (context, state) => const MyShiftsPage(),
+        builder: (context, state) => const EmployeeShell(child: MyShiftsPage()),
       ),
       // Manager pages: one branch per tab, each keeps its own state.
       StatefulShellRoute.indexedStack(
@@ -77,7 +83,7 @@ String? redirectFor(Session? session, String location) {
     Role.manager => Routes.schedule,
     Role.employee => Routes.myShifts,
   };
-  if (atLogin) return home;
+  if (atLogin || location == Routes.home) return home;
 
   // Employees only have their own shifts; the manager may open every page.
   if (session.role == Role.employee && location != Routes.myShifts) {

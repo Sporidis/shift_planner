@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shift_planner/core/theme/app_constants.dart';
+import 'package:shift_planner/features/auth/presentation/widgets/sign_out_button.dart';
 
 /// The frame around the manager pages: a side rail on wide screens, a
 /// bottom bar on phones.
@@ -47,6 +48,11 @@ class AppShell extends StatelessWidget {
               selectedIndex: navigationShell.currentIndex,
               onDestinationSelected: _select,
               labelType: NavigationRailLabelType.all,
+              trailing: const Padding(
+                padding: EdgeInsets.only(bottom: AppSpace.s4),
+                child: SignOutButton(),
+              ),
+              trailingAtBottom: true,
               destinations: [
                 for (final destination in _destinations)
                   NavigationRailDestination(
@@ -64,6 +70,7 @@ class AppShell extends StatelessWidget {
     }
 
     return Scaffold(
+      appBar: AppBar(actions: const [SignOutButton()]),
       body: navigationShell,
       bottomNavigationBar: NavigationBar(
         selectedIndex: navigationShell.currentIndex,

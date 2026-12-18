@@ -6,6 +6,7 @@ import 'package:shift_planner/app/router.dart';
 import 'package:shift_planner/app/routes.dart';
 import 'package:shift_planner/features/auth/presentation/login_page.dart';
 import 'package:shift_planner/features/auth/presentation/providers/auth_provider.dart';
+import 'package:shift_planner/features/auth/presentation/widgets/sign_out_button.dart';
 
 void main() {
   late ProviderContainer container;
@@ -83,5 +84,37 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('My Shifts Page'), findsOneWidget);
+  });
+
+  testWidgets('an unknown address goes to the start page', (tester) async {
+    await pumpApp(tester); // signed in as manager
+
+    await goTo(tester, '/does-not-exist');
+
+    expect(find.text('Schedule Page'), findsOneWidget);
+  });
+
+  testWidgets('signing out from the shell goes back to login', (tester) async {
+    await pumpApp(tester);
+
+    await tester.tap(find.byKey(SignOutButton.signOutButtonKey));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Login Page'), findsOneWidget);
+  });
+
+  testWidgets('an employee can sign out too', (tester) async {
+    container = ProviderContainer.test();
+    container.read(authProvider.notifier).signInAsEmployee('lien');
+    await tester.pumpWidget(
+      UncontrolledProviderScope(container: container, child: const App()),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('My Shifts Page'), findsOneWidget);
+
+    await tester.tap(find.byKey(SignOutButton.signOutButtonKey));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Login Page'), findsOneWidget);
   });
 }

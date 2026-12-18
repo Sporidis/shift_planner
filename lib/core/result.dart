@@ -19,7 +19,8 @@ final class Ok<T> extends Result<T> {
   final T value;
 
   @override
-  bool operator ==(Object other) => other is Ok<T> && other.value == value;
+  // Ignores the type argument, so `Ok(null)` equals `Ok<void>(null)`.
+  bool operator ==(Object other) => other is Ok && other.value == value;
 
   @override
   int get hashCode => Object.hash(Ok, value);
@@ -35,7 +36,7 @@ final class Err<T> extends Result<T> {
   final Failure failure;
 
   @override
-  bool operator ==(Object other) => other is Err<T> && other.failure == failure;
+  bool operator ==(Object other) => other is Err && other.failure == failure;
 
   @override
   int get hashCode => Object.hash(Err, failure);

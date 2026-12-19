@@ -48,7 +48,7 @@ void main() {
   testWidgets('shows the short times', (tester) async {
     await pumpBar(tester);
 
-    expect(find.text('07–15:30'), findsOneWidget);
+    expect(find.text('07-15:30'), findsOneWidget);
   });
 
   testWidgets('reports a tap', (tester) async {
@@ -63,7 +63,7 @@ void main() {
   testWidgets('has a tooltip with the location and full times', (tester) async {
     await pumpBar(tester);
 
-    expect(find.byTooltip('Ghent · 07:00–15:30'), findsOneWidget);
+    expect(find.byTooltip('Ghent. 07:00-15:30'), findsOneWidget);
   });
 
   testWidgets('reads out the location and times', (tester) async {

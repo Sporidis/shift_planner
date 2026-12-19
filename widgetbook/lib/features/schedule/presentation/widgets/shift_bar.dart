@@ -16,7 +16,6 @@ Widget buildShiftBarPlayground(BuildContext context) {
     label: 'Start hour',
     initialValue: 7,
     min: 3,
-    max: 20,
   );
   final halfPast = context.knobs.boolean(label: 'Start at half past');
   final hours = context.knobs.int.slider(

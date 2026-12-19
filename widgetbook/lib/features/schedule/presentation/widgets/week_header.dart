@@ -23,7 +23,7 @@ Widget buildWeekHeaderAcrossYears(BuildContext context) => WeekHeader(
 
 /// Keeps its own week, so the arrows work in Widgetbook without Riverpod.
 class _InteractiveWeekHeader extends StatefulWidget {
-  const new({super.key});
+  const new();
 
   @override
   State<_InteractiveWeekHeader> createState() => _InteractiveWeekHeaderState();

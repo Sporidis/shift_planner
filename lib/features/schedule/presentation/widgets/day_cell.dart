@@ -87,15 +87,13 @@ class DayCell extends StatelessWidget {
   /// Puts [bar] where its hours are, at least [minBarWidth] wide and always
   /// inside the cell.
   Positioned _place(ShiftBar bar, double width) {
-    double at(DateTime time) =>
-        TimelineAxis.fraction(time.difference(day)).clamp(0.0, 1.0);
-
+    final span = TimelineAxis.spanOf(day, bar.start, bar.end);
     final barWidth = math.min(
-      math.max((at(bar.end) - at(bar.start)) * width, minBarWidth),
+      math.max((span.end - span.start) * width, minBarWidth),
       width,
     );
     // A late shift slides left rather than past the cell's edge.
-    final left = math.min(at(bar.start) * width, width - barWidth);
+    final left = math.min(span.start * width, width - barWidth);
 
     return Positioned(
       left: left,

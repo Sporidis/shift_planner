@@ -26,4 +26,21 @@ void main() {
       );
     });
   });
+
+  group('TimelineAxis.spanOf', () {
+    final day = DateTime(2026, 12, 15);
+    DateTime at(int hour) => DateTime(2026, 12, 15, hour);
+
+    test('gives the start and end of a shift as fractions', () {
+      final span = TimelineAxis.spanOf(day, at(3), at(22));
+
+      expect((span.start, span.end), (0.0, 1.0));
+    });
+
+    test('keeps a shift before 03:00 and past 22:00 on the axis', () {
+      final span = TimelineAxis.spanOf(day, at(1), DateTime(2026, 12, 16, 2));
+
+      expect((span.start, span.end), (0.0, 1.0));
+    });
+  });
 }

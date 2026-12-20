@@ -17,6 +17,11 @@ final class ShiftOverlapRule implements ShiftRule {
 
     if (!hasOverlap) return null;
 
-    return const RuleViolation(rule: RuleId.overlap, severity: Severity.block);
+    return RuleViolation(
+      rule: RuleId.overlap,
+      severity: Severity.block,
+      shiftId: shift.id,
+      personId: shift.personId,
+    );
   }
 }

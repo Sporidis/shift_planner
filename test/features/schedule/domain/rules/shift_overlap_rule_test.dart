@@ -34,6 +34,15 @@ void main() {
     expect(violation?.severity, Severity.block);
   });
 
+  test('says which shift and person it is about', () {
+    final context = ScheduleContext(shifts: [shift(from: 8, to: 16)]);
+
+    final violation = rule.check(shift(from: 12, to: 20, id: 's2'), context);
+
+    expect(violation?.shiftId, 's2');
+    expect(violation?.personId, 'p1');
+  });
+
   test('blocks overlapping shifts of the same person at another location', () {
     final existingShift = shift(from: 8, to: 16);
     final candidateShift = shift(

@@ -30,6 +30,21 @@ void main() {
     });
   });
 
+  group('Shift.day', () {
+    test('is the day the shift starts, at midnight', () {
+      expect(shiftAt(8, 12).day, DateTime(2026, 12, 7));
+    });
+
+    test('is the start day for a shift that crosses midnight', () {
+      final night = buildShift(
+        start: DateTime(2026, 12, 7, 22),
+        end: DateTime(2026, 12, 8, 6),
+      );
+
+      expect(night.day, DateTime(2026, 12, 7));
+    });
+  });
+
   group('Shift.overlaps', () {
     test('is true when one shift starts during the other', () {
       expect(shiftAt(8, 12).overlaps(shiftAt(10, 14)), isTrue);

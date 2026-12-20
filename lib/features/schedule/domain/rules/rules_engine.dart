@@ -10,6 +10,7 @@ import 'package:shift_planner/features/schedule/domain/rules/seller_coverage_rul
 import 'package:shift_planner/features/schedule/domain/rules/shift_length_rule.dart';
 import 'package:shift_planner/features/schedule/domain/rules/shift_overlap_rule.dart';
 import 'package:shift_planner/features/schedule/domain/rules/student_weekday_rule.dart';
+import 'package:shift_planner/features/schedule/domain/rules/working_day_rule.dart';
 
 /// Runs all planning rules. The only class the app talks to.
 final class RulesEngine {
@@ -20,6 +21,7 @@ final class RulesEngine {
   const new standard()
     : shiftRules = const [
         ShiftLengthRule(),
+        WorkingDayRule(),
         ShiftOverlapRule(),
         RestTimeRule(),
         StudentWeekdayRule(),

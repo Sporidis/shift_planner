@@ -23,6 +23,10 @@ final class Shift {
   /// How long the shift lasts.
   Duration get duration => end.difference(start);
 
+  /// The calendar day the shift starts on, at midnight. A night shift
+  /// belongs to the day it starts.
+  DateTime get day => DateTime(start.year, start.month, start.day);
+
   /// Whether this shift and [other] share any moment in time.
   ///
   /// Touching shifts (one ends at 12:00, the next starts at 12:00) do not

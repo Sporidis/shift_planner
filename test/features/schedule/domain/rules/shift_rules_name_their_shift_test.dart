@@ -22,8 +22,8 @@ void main() {
     );
 
     // One weekday shift that breaks every shift rule at once: too short,
-    // overlapping, too little rest, a student on a weekday, a seller in
-    // the bakehouse, and during an absence.
+    // overlapping, too long a day, too little rest, a student on a weekday,
+    // a seller in the bakehouse, and during an absence.
     final candidate = shift('candidate', 1, 7, 9);
     final context = ScheduleContext(
       weekStart: DateTime(2026, 12, 14),
@@ -46,7 +46,11 @@ void main() {
           isStudent: true,
         ),
       },
-      shifts: [shift('late-before', 0, 18, 23), shift('same-time', 1, 8, 12)],
+      shifts: [
+        shift('late-before', 0, 18, 23),
+        shift('same-time', 1, 8, 12),
+        shift('later-that-day', 1, 13, 21),
+      ],
       absences: [
         Absence(
           id: 'exam',

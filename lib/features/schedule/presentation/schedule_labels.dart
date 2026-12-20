@@ -23,6 +23,7 @@ String absenceLabel(AbsenceType type) => switch (type) {
 /// What is wrong, in a sentence, e.g. on a shift bar's tooltip.
 String ruleMessage(RuleId rule) => switch (rule) {
   RuleId.shiftLength => 'A shift is 3 to 10 hours long.',
+  RuleId.workingDay => 'More than 10 hours of work in one day.',
   RuleId.overlap => 'Overlaps another shift.',
   RuleId.restTime => 'Less than 11 hours of rest before this shift.',
   RuleId.studentWeekday => 'Students normally work weekends only.',

@@ -8,6 +8,7 @@ enum Severity { block, warn }
 /// free of display strings (and translations stay possible).
 enum RuleId {
   shiftLength,
+  workingDay,
   overlap,
   restTime,
   studentWeekday,

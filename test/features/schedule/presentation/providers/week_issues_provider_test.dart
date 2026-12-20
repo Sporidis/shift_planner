@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shift_planner/core/database/seed.dart';
 import 'package:shift_planner/features/schedule/domain/rules/rule_violation.dart';
+import 'package:shift_planner/features/schedule/domain/rules/rules_engine.dart';
 import 'package:shift_planner/features/schedule/presentation/providers/selected_week_provider.dart';
 import 'package:shift_planner/features/schedule/presentation/providers/week_issues_provider.dart';
 
@@ -28,7 +29,10 @@ void main() {
 
     final engine = container.read(rulesEngineProvider);
 
-    expect(engine.shiftRules, hasLength(6));
-    expect(engine.weekRules, hasLength(2));
+    // Compared with the standard engine, not counted: a new rule should
+    // not break this test.
+    const standard = RulesEngine.standard();
+    expect(engine.shiftRules, standard.shiftRules);
+    expect(engine.weekRules, standard.weekRules);
   });
 }

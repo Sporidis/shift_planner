@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:shift_planner/core/theme/app_constants.dart';
 import 'package:shift_planner/core/theme/app_tokens.dart';
-import 'package:shift_planner/core/utils/dates.dart';
 import 'package:shift_planner/features/employees/domain/entities/person.dart';
 import 'package:shift_planner/features/locations/domain/entities/location.dart';
 import 'package:shift_planner/features/schedule/domain/entities/joined_shift.dart';
@@ -11,10 +10,14 @@ import 'package:shift_planner/features/schedule/domain/rules/rules_engine.dart';
 import 'package:shift_planner/features/schedule/domain/rules/schedule_context.dart';
 import 'package:shift_planner/features/schedule/presentation/day_strip.dart';
 import 'package:shift_planner/features/schedule/presentation/schedule_labels.dart';
+import 'package:shift_planner/features/schedule/presentation/shift_choices.dart';
 import 'package:shift_planner/features/schedule/presentation/shift_draft.dart';
 import 'package:shift_planner/features/schedule/presentation/week_grid.dart';
+import 'package:shift_planner/features/schedule/presentation/widgets/day_picker.dart';
 import 'package:shift_planner/features/schedule/presentation/widgets/day_strip_view.dart';
+import 'package:shift_planner/features/schedule/presentation/widgets/person_picker.dart';
 import 'package:shift_planner/features/schedule/presentation/widgets/rule_message_list.dart';
+import 'package:shift_planner/features/schedule/presentation/widgets/shift_time_picker.dart';
 
 /// Opens the shift dialog on top of the page. Gives back what to save when
 /// the manager saves (the draft, joined with the shifts it touches), `null`
@@ -93,13 +96,23 @@ class _ShiftDialogState extends State<ShiftDialog> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: AppSpace.s4,
       children: [
-        _PersonField(
-          people: _activePeople,
+        PersonPicker(
+          choices: personChoices(
+            schedule: _schedule,
+            day: _draft.day,
+            locationId: _draft.locationId,
+          ),
           personId: _draft.personId,
+          dayLabel: DateFormat('EEEE d').format(_draft.day),
           onChanged: _choosePerson,
         ),
-        _DayField(
-          days: _weekDays,
+        DayPicker(
+          choices: dayChoices(
+            schedule: _schedule,
+            personId: _draft.personId,
+            locationId: _draft.locationId,
+            days: _weekDays,
+          ),
           day: _draft.day,
           onChanged: (day) => _update(_draft.copyWith(day: day)),
         ),
@@ -108,7 +121,13 @@ class _ShiftDialogState extends State<ShiftDialog> {
           locationId: _draft.locationId,
           onChanged: (id) => _update(_draft.copyWith(locationId: id)),
         ),
-        _TimeFields(draft: _draft, onChanged: _update),
+        ShiftTimePicker(
+          start: _draft.startTime,
+          end: _draft.endTime,
+          length: _draft.duration,
+          onChanged: (start, end) =>
+              _update(_draft.copyWith(startTime: start, endTime: end)),
+        ),
       ],
     );
     final review = _Review(check: check);
@@ -134,12 +153,6 @@ class _ShiftDialogState extends State<ShiftDialog> {
             saveButton: saveButton,
           );
   }
-
-  /// Everyone who can still be planned, by name.
-  List<Person> get _activePeople => [
-    for (final person in _schedule.people.values)
-      if (person.isActive) person,
-  ]..sort((first, second) => first.fullName.compareTo(second.fullName));
 
   /// Monday to Sunday of the week the dialog plans in.
   List<DateTime> get _weekDays {
@@ -195,13 +208,11 @@ class _WideLayout extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-
     return Dialog(
       // A fixed width, not AlertDialog's measuring: the day strip inside
       // uses LayoutBuilders, which can't be measured in advance.
       child: SizedBox(
-        width: 780,
+        width: 800,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -222,24 +233,26 @@ class _WideLayout extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     SizedBox(
-                      width: 300,
+                      width: 320,
                       child: Padding(
-                        padding: const EdgeInsets.all(AppSpace.s6),
+                        padding: const EdgeInsets.fromLTRB(
+                          AppSpace.s6,
+                          AppSpace.s5,
+                          AppSpace.s4,
+                          AppSpace.s6,
+                        ),
                         child: form,
                       ),
                     ),
                     Expanded(
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          color: scheme.surfaceContainerLow,
-                          border: Border(
-                            left: BorderSide(color: scheme.outlineVariant),
-                          ),
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(
+                          AppSpace.s4,
+                          AppSpace.s5,
+                          AppSpace.s6,
+                          AppSpace.s6,
                         ),
-                        child: Padding(
-                          padding: const EdgeInsets.all(AppSpace.s5),
-                          child: review,
-                        ),
+                        child: review,
                       ),
                     ),
                   ],
@@ -426,66 +439,6 @@ class _Note extends StatelessWidget {
   }
 }
 
-class _PersonField extends StatelessWidget {
-  const new({
-    required this.people,
-    required this.personId,
-    required this.onChanged,
-  });
-
-  final List<Person> people;
-  final String personId;
-  final ValueChanged<Person> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    return DropdownButtonFormField<String>(
-      initialValue: personId,
-      isExpanded: true,
-      decoration: const InputDecoration(labelText: 'Employee'),
-      items: [
-        for (final person in people)
-          DropdownMenuItem(
-            value: person.id,
-            child: Text(
-              [
-                person.fullName,
-                if (person.jobFunction == JobFunction.baker) 'baker',
-                if (person.isStudent) 'student',
-              ].join(' · '),
-            ),
-          ),
-      ],
-      onChanged: (id) =>
-          onChanged(people.firstWhere((person) => person.id == id)),
-    );
-  }
-}
-
-class _DayField extends StatelessWidget {
-  const new({required this.days, required this.day, required this.onChanged});
-
-  final List<DateTime> days;
-  final DateTime day;
-  final ValueChanged<DateTime> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    final format = DateFormat('EEEE d MMMM');
-
-    return DropdownButtonFormField<DateTime>(
-      initialValue: day,
-      isExpanded: true,
-      decoration: const InputDecoration(labelText: 'Day'),
-      items: [
-        for (final day in days)
-          DropdownMenuItem(value: day, child: Text(format.format(day))),
-      ],
-      onChanged: (day) => onChanged(day!),
-    );
-  }
-}
-
 /// One chip per location, in the location's color when chosen.
 class _LocationField extends StatelessWidget {
   const new({
@@ -500,20 +453,31 @@ class _LocationField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Semantics(
-      label: 'Location',
-      child: Wrap(
-        spacing: AppSpace.s2,
-        runSpacing: AppSpace.s2,
-        children: [
-          for (final location in locations)
-            _LocationChip(
-              location: location,
-              selected: location.id == locationId,
-              onSelected: () => onChanged(location.id),
-            ),
-        ],
-      ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: AppSpace.s1,
+      children: [
+        Text(
+          'Location',
+          style: Theme.of(context).textTheme.bodySmall
+              ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
+        ),
+        Semantics(
+          label: 'Location',
+          child: Wrap(
+            spacing: AppSpace.s1,
+            runSpacing: AppSpace.s1,
+            children: [
+              for (final location in locations)
+                _LocationChip(
+                  location: location,
+                  selected: location.id == locationId,
+                  onSelected: () => onChanged(location.id),
+                ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }
@@ -538,72 +502,14 @@ class _LocationChip extends StatelessWidget {
       label: Text(location.name),
       selected: selected,
       showCheckmark: false,
+      // The same size as the other small controls in the form.
+      visualDensity: VisualDensity.compact,
       avatar: CircleAvatar(radius: 4, backgroundColor: colors.dot),
       selectedColor: colors.background,
-      labelStyle: TextStyle(
-        color: selected ? colors.foreground : scheme.onSurface,
-      ),
+      labelStyle: Theme.of(context).textTheme.bodyMedium
+          ?.copyWith(color: selected ? colors.foreground : scheme.onSurface),
       side: BorderSide(color: selected ? colors.dot : scheme.outlineVariant),
       onSelected: (_) => onSelected(),
-    );
-  }
-}
-
-/// Start and end, every half hour from 03:00, and how long that makes.
-class _TimeFields extends StatelessWidget {
-  const new({required this.draft, required this.onChanged});
-
-  final ShiftDraft draft;
-  final ValueChanged<ShiftDraft> onChanged;
-
-  /// 03:00, 03:30, … 23:30.
-  static final List<Duration> _times = [
-    for (var minutes = 3 * 60; minutes < 24 * 60; minutes += 30)
-      Duration(minutes: minutes),
-  ];
-
-  @override
-  Widget build(BuildContext context) {
-    final hours = draft.duration.inMinutes / 60;
-
-    return Row(
-      spacing: AppSpace.s3,
-      children: [
-        Expanded(
-          child: _timeField(
-            label: 'Start',
-            value: draft.startTime,
-            onChanged: (time) => onChanged(draft.copyWith(startTime: time)),
-          ),
-        ),
-        Expanded(
-          child: _timeField(
-            label: 'End',
-            value: draft.endTime,
-            onChanged: (time) => onChanged(draft.copyWith(endTime: time)),
-          ),
-        ),
-        Text('${hoursLabel(hours)} h'),
-      ],
-    );
-  }
-
-  Widget _timeField({
-    required String label,
-    required Duration value,
-    required ValueChanged<Duration> onChanged,
-  }) {
-    return DropdownButtonFormField<Duration>(
-      initialValue: value,
-      // Fills its half of the row: in the narrow form column the time
-      // shortens instead of overflowing.
-      isExpanded: true,
-      decoration: InputDecoration(labelText: label),
-      items: [
-        for (final time in _times)
-          DropdownMenuItem(value: time, child: Text(clockTimeOf(time))),
-      ],
-      onChanged: (time) => onChanged(time!),
     );
   }
 }

@@ -4,6 +4,7 @@ import 'package:shift_planner/core/theme/app_theme.dart';
 import 'package:shift_planner/features/schedule/domain/entities/joined_shift.dart';
 import 'package:shift_planner/features/schedule/domain/rules/rules_engine.dart';
 import 'package:shift_planner/features/schedule/presentation/shift_draft.dart';
+import 'package:shift_planner/features/schedule/presentation/widgets/day_picker.dart';
 import 'package:shift_planner/features/schedule/presentation/widgets/shift_dialog.dart';
 
 import '../../../../helpers/sample_week_grid.dart';
@@ -73,26 +74,21 @@ void main() {
     return outcome;
   }
 
-  /// Opens the dropdown showing [current] and picks [choice] in it.
-  Future<void> pick(WidgetTester tester, String current, String choice) async {
-    await tester.tap(find.text(current));
-    await tester.pumpAndSettle();
-    // The open menu shows its items on top of the field: take the last.
-    await tester.tap(find.text(choice).last);
-    await tester.pumpAndSettle();
-  }
-
   FilledButton saveButton(WidgetTester tester) =>
       tester.widget<FilledButton>(find.byKey(ShiftDialog.saveButtonKey));
 
   testWidgets('shows the draft it starts with', (tester) async {
+    final semantics = tester.ensureSemantics();
     await openDialog(tester, _draft('tom', _monday));
 
     expect(find.text('Tom Peeters'), findsOneWidget);
-    expect(find.text('Monday 14 December'), findsOneWidget);
-    expect(find.text('07:00'), findsOneWidget);
-    expect(find.text('13:00'), findsOneWidget);
+    expect(
+      tester.getSemantics(find.byKey(DayPicker.keyFor(_day(_monday)))),
+      isSemantics(isSelected: true),
+    );
+    expect(find.text('07:00 – 13:00'), findsOneWidget);
     expect(find.text('6 h'), findsOneWidget);
+    semantics.dispose();
   });
 
   group('saving', () {
@@ -164,7 +160,8 @@ void main() {
     await openDialog(tester, _draft('tom', _tuesday));
     expect(find.text("Can't save"), findsOneWidget);
 
-    await pick(tester, 'Tuesday 15 December', 'Monday 14 December');
+    await tester.tap(find.byKey(DayPicker.keyFor(_day(_monday))));
+    await tester.pumpAndSettle();
 
     expect(find.text('Save'), findsOneWidget);
     expect(find.text(_tomsTuesdayOverlap), findsNothing);
@@ -173,7 +170,10 @@ void main() {
   testWidgets('moves a baker to the bakehouse', (tester) async {
     await openDialog(tester, _draft('tom', _monday));
 
-    await pick(tester, 'Tom Peeters', 'Pieter Peeters · baker');
+    await tester.tap(find.text('Tom Peeters'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Pieter Peeters'));
+    await tester.pumpAndSettle();
 
     final bakehouse = tester.widget<ChoiceChip>(
       find.widgetWithText(ChoiceChip, 'Bakehouse'),

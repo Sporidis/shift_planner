@@ -58,12 +58,17 @@ final class ScheduleContext {
   }
 
   /// This context with [shift] in it: replacing the shift with the same id,
-  /// or added when it is new. Lets the rules judge a shift before it is
-  /// saved.
-  ScheduleContext withShift(Shift shift) => ScheduleContext(
+  /// or added when it is new, and without the shifts in [replacing]. Lets
+  /// the rules judge a shift before it is saved.
+  ScheduleContext withShift(
+    Shift shift, {
+    Iterable<String> replacing = const [],
+  }) => ScheduleContext(
     shifts: [
-      for (final other in shifts)
-        if (other.id != shift.id) other,
+      for (final existingShift in shifts)
+        if (existingShift.id != shift.id &&
+            !replacing.contains(existingShift.id))
+          existingShift,
       shift,
     ],
     people: people,

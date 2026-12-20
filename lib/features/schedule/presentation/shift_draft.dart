@@ -1,5 +1,6 @@
 import 'package:meta/meta.dart';
 import 'package:shift_planner/features/employees/domain/entities/person.dart';
+import 'package:shift_planner/features/schedule/domain/entities/joined_shift.dart';
 import 'package:shift_planner/features/schedule/domain/entities/shift.dart';
 import 'package:shift_planner/features/schedule/domain/rules/rule_violation.dart';
 import 'package:shift_planner/features/schedule/domain/rules/rules_engine.dart';
@@ -95,9 +96,12 @@ final class ShiftDraft {
 /// What the rules say about a draft, before it is saved.
 @immutable
 final class DraftCheck {
-  const new(this.violations);
+  const new(this.violations, {required this.joined});
 
   final List<RuleViolation> violations;
+
+  /// The draft as it will be saved: joined with the shifts it touches.
+  final JoinedShift joined;
 
   /// Rules that stop the shift from being saved.
   List<RuleViolation> get blocking => [
@@ -116,21 +120,29 @@ final class DraftCheck {
 
 /// Runs the rules over [draft] as if it were already in [context]'s week.
 ///
-/// Keeps what is about this shift, plus this person going over their
-/// contract: the week's other problems are not the dialog's business.
+/// The draft is first joined with the shifts it touches, so the rules judge
+/// the shift as it will be saved. Keeps what is about that shift, plus this
+/// person going over their contract: the week's other problems are not the
+/// dialog's business.
 DraftCheck checkDraft(
   ShiftDraft draft,
   ScheduleContext context,
   RulesEngine engine,
 ) {
-  final shift = draft.toShift();
-  final week = engine.checkWeek(context.withShift(shift));
+  final draftShift = draft.toShift();
+  final joined = joinTouchingShifts(
+    draftShift,
+    context.shiftsOfSamePerson(draftShift),
+  );
+  final week = engine.checkWeek(
+    context.withShift(joined.shift, replacing: joined.replacedIds),
+  );
 
   return DraftCheck([
     for (final violation in week)
-      if (violation.shiftId == shift.id ||
+      if (violation.shiftId == joined.shift.id ||
           (violation.rule == RuleId.overContract &&
               violation.personId == draft.personId))
         violation,
-  ]);
+  ], joined: joined);
 }

@@ -170,6 +170,44 @@ void main() {
 
       expect(result.blocking.single.rule, RuleId.shiftLength);
     });
+
+    group('with a shift right before it', () {
+      final morningShift = Shift(
+        id: 'morning',
+        personId: 'tom',
+        locationId: 'gent',
+        start: DateTime(2026, 12, 15, 7),
+        end: DateTime(2026, 12, 15, 15),
+      );
+      final context = ScheduleContext(
+        weekStart: DateTime(2026, 12, 14),
+        shifts: [morningShift],
+      );
+
+      test('joins it into one shift', () {
+        final result = checkDraft(
+          _draft(from: 15, to: 17),
+          context,
+          const RulesEngine.standard(),
+        );
+
+        expect(result.joined.joinedShifts, [morningShift]);
+        expect(result.joined.shift.start, morningShift.start);
+        expect(result.joined.shift.end, DateTime(2026, 12, 15, 17));
+        expect(result.canSave, isTrue);
+      });
+
+      test('judges the joined shift: 07-18 is too long', () {
+        final result = checkDraft(
+          _draft(from: 15, to: 18),
+          context,
+          const RulesEngine.standard(),
+        );
+
+        expect(result.blocking.single.rule, RuleId.shiftLength);
+        expect(result.blocking.single.shiftId, 'morning');
+      });
+    });
   });
 
   group('ScheduleContext.withShift', () {
@@ -193,6 +231,14 @@ void main() {
       final updated = context.withShift(shift('a', 13));
 
       expect(updated.shifts.single.start.hour, 13);
+    });
+
+    test('leaves out the shifts it replaces', () {
+      final context = ScheduleContext(shifts: [shift('a', 7), shift('b', 13)]);
+
+      final updated = context.withShift(shift('c', 9), replacing: ['b']);
+
+      expect(updated.shifts.map((shift) => shift.id), ['a', 'c']);
     });
   });
 }

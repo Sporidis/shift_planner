@@ -91,6 +91,7 @@ class _HeaderRow extends StatelessWidget {
     final count = grid.groups.fold(0, (sum, group) => sum + group.rows.length);
 
     return _Columns(
+      alignment: CrossAxisAlignment.end,
       first: Padding(
         padding: const EdgeInsets.fromLTRB(
           AppSpace.s5,
@@ -185,17 +186,23 @@ class _PersonRow extends StatelessWidget {
 /// The first column, then seven equal day columns with a line between
 /// them. The header and every row use it, so their columns line up.
 class _Columns extends StatelessWidget {
-  const new({required this.first, required this.days});
+  const new({
+    required this.first,
+    required this.days,
+    this.alignment = CrossAxisAlignment.start,
+  });
 
   final Widget first;
   final List<Widget> days;
+
+  final CrossAxisAlignment alignment;
 
   @override
   Widget build(BuildContext context) {
     final line = _gridLine(context);
 
     return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: alignment,
       children: [
         SizedBox(width: WeekTimeline.personColumnWidth, child: first),
         for (final day in days)

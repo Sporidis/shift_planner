@@ -25,7 +25,7 @@ final class SellerCoverageRule implements WeekRule {
     for (final shop in shops) {
       for (var i = 0; i < DateTime.daysPerWeek; i++) {
         final day = _dayOf(weekStart, i);
-        if (!_isOpen(shop, day, context)) continue;
+        if (!context.isOpen(shop, day)) continue;
         if (_hasSeller(shop, day, context)) continue;
 
         violations.add(
@@ -47,17 +47,6 @@ final class SellerCoverageRule implements WeekRule {
   /// change can't shift the day.
   DateTime _dayOf(DateTime weekStart, int i) =>
       DateTime(weekStart.year, weekStart.month, weekStart.day + i);
-
-  bool _isOpen(Location shop, DateTime day, ScheduleContext context) {
-    final hasHours = context.openingHours.any(
-      (hours) => hours.locationId == shop.id && hours.weekday == day.weekday,
-    );
-    final isClosed = context.closures.any(
-      (closure) =>
-          closure.locationId == shop.id && _isSameDay(closure.date, day),
-    );
-    return hasHours && !isClosed;
-  }
 
   bool _isSameDay(DateTime a, DateTime b) =>
       a.year == b.year && a.month == b.month && a.day == b.day;

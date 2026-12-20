@@ -20,4 +20,53 @@ void main() {
       expect(mondayOf(DateTime(2027, 3, 28, 12)), DateTime(2027, 3, 22));
     });
   });
+  group('isoWeekOf', () {
+    test('matches the design: 14 Dec 2026 is week 51', () {
+      expect(isoWeekOf(DateTime(2026, 12, 14)), 51);
+    });
+
+    test('gives 2026 a week 53, because the year starts on a Thursday', () {
+      expect(isoWeekOf(DateTime(2026, 12, 28)), 53);
+    });
+
+    test('counts the last days of 2025 as week 1 of 2026', () {
+      expect(isoWeekOf(DateTime(2025, 12, 29)), 1);
+    });
+  });
+
+  group('weekRangeLabel', () {
+    test('inside one month', () {
+      expect(weekRangeLabel(DateTime(2026, 12, 14)), '14-20 December 2026');
+    });
+
+    test('across two months', () {
+      expect(
+        weekRangeLabel(DateTime(2026, 11, 30)),
+        '30 November - 6 December 2026',
+      );
+    });
+
+    test('across two years', () {
+      expect(
+        weekRangeLabel(DateTime(2026, 12, 28)),
+        '28 December 2026 - 3 January 2027',
+      );
+    });
+  });
+  group('clockTime', () {
+    test('always has two digits', () {
+      expect(clockTime(DateTime(2026, 12, 14, 7, 5)), '07:05');
+      expect(clockTime(DateTime(2026, 12, 14, 15)), '15:00');
+    });
+  });
+
+  group('shortClockTime', () {
+    test('drops the minutes on a whole hour', () {
+      expect(shortClockTime(DateTime(2026, 12, 14, 7)), '07');
+    });
+
+    test('keeps them otherwise', () {
+      expect(shortClockTime(DateTime(2026, 12, 14, 7, 30)), '07:30');
+    });
+  });
 }

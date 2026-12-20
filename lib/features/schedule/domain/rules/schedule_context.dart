@@ -54,4 +54,21 @@ final class ScheduleContext {
       (shift) => !shift.start.isBefore(start) && shift.start.isBefore(end),
     );
   }
+
+  /// Whether [location] is open on [day]: it has opening hours that
+  /// weekday, and no closure that date.
+  bool isOpen(Location location, DateTime day) {
+    final hasHours = openingHours.any(
+      (hours) =>
+          hours.locationId == location.id && hours.weekday == day.weekday,
+    );
+    final isClosed = closures.any(
+      (closure) =>
+          closure.locationId == location.id &&
+          closure.date.year == day.year &&
+          closure.date.month == day.month &&
+          closure.date.day == day.day,
+    );
+    return hasHours && !isClosed;
+  }
 }

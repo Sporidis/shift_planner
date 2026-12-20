@@ -3,6 +3,7 @@ import 'package:shift_planner/core/theme/location_color.dart';
 import 'package:shift_planner/features/employees/domain/entities/person.dart';
 import 'package:shift_planner/features/locations/domain/entities/location.dart';
 import 'package:shift_planner/features/schedule/domain/entities/absence.dart';
+import 'package:shift_planner/features/schedule/domain/entities/joined_shift.dart';
 import 'package:shift_planner/features/schedule/domain/entities/shift.dart';
 import 'package:shift_planner/features/schedule/domain/rules/rule_violation.dart';
 import 'package:shift_planner/features/schedule/domain/rules/schedule_context.dart';
@@ -10,6 +11,16 @@ import 'package:shift_planner/features/schedule/domain/rules/violation_detail.da
 import 'package:shift_planner/features/schedule/presentation/schedule_labels.dart';
 
 void main() {
+  group('hoursLabel', () {
+    test('drops .0 on whole hours', () {
+      expect(hoursLabel(38), '38');
+    });
+
+    test('keeps one decimal otherwise', () {
+      expect(hoursLabel(37.5), '37.5');
+    });
+  });
+
   test('names both jobs', () {
     expect(jobLabel(JobFunction.seller), 'Sales');
     expect(jobLabel(JobFunction.baker), 'Baker');
@@ -202,6 +213,18 @@ void main() {
       expect(
         violationMessage(violation, context),
         'No sales staff in Melle on Tuesday 15.',
+      );
+    });
+
+    test('says what a joined shift becomes', () {
+      final joined = joinTouchingShifts(shift('afternoon', 'tom', 15, 15, 17), [
+        morningShift,
+      ]);
+
+      expect(
+        joinedShiftMessage(joined, context),
+        "Joins Tom's 07:00-15:00 shift. Saved as one shift: "
+        '07:00-17:00 (10 h).',
       );
     });
 

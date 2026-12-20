@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:shift_planner/core/theme/app_constants.dart';
 import 'package:shift_planner/core/theme/app_tokens.dart';
 import 'package:shift_planner/core/theme/location_color.dart';
+import 'package:shift_planner/features/schedule/presentation/schedule_labels.dart';
 import 'package:shift_planner/features/schedule/presentation/widgets/person_badge.dart';
 
 /// The first column of a schedule row: who it is, and their hours this week
@@ -172,8 +173,3 @@ String initialsOf(String name) => name
     .take(2)
     .map((word) => word[0])
     .join();
-
-/// "38" for whole hours, "37.5" otherwise.
-String hoursLabel(double hours) => hours == hours.roundToDouble()
-    ? hours.toStringAsFixed(0)
-    : hours.toStringAsFixed(1);

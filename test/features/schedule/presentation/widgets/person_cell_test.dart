@@ -26,16 +26,6 @@ void main() {
     });
   });
 
-  group('hoursLabel', () {
-    test('drops .0 on whole hours', () {
-      expect(hoursLabel(38), '38');
-    });
-
-    test('keeps one decimal otherwise', () {
-      expect(hoursLabel(37.5), '37.5');
-    });
-  });
-
   /// Shows a cell 252 px wide, like the timeline's first column.
   Future<void> pumpCell(
     WidgetTester tester, {

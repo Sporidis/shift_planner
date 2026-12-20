@@ -32,6 +32,7 @@ Widget buildShiftDialogWarning(BuildContext context) =>
     _dialog(_draft('lien', 'gent', 3));
 
 /// Tom already works that morning: it overlaps, so it can't be saved.
+/// The day beside the form shows both shifts.
 @widgetbook.UseCase(name: 'Blocked', type: ShiftDialog)
 Widget buildShiftDialogBlocked(BuildContext context) =>
     _dialog(_draft('tom', 'gent', 1));
@@ -58,7 +59,8 @@ Widget buildShiftDialogOpened(BuildContext context) {
                 content: Text(
                   saved == null
                       ? 'Cancelled'
-                      : 'Saved ${saved.personId} on day ${saved.day.day}',
+                      : 'Saved ${saved.shift}'
+                            '${saved.isJoined ? ', joined' : ''}',
                 ),
               ),
             );

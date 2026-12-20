@@ -1,47 +1,92 @@
 import 'package:flutter/material.dart';
 import 'package:shift_planner/core/theme/app_constants.dart';
 import 'package:shift_planner/core/theme/app_tokens.dart';
-import 'package:shift_planner/features/schedule/domain/rules/rule_violation.dart';
-import 'package:shift_planner/features/schedule/presentation/schedule_labels.dart';
 
-/// What the rules say about a shift, one line per broken rule: blocking
-/// ones first, in the error color, then the warnings.
+/// One line in a [RuleMessageList]: what is wrong, and whether it stops
+/// the shift from being saved.
+@immutable
+final class RuleMessage {
+  const new({required this.text, required this.isBlocking});
+
+  final String text;
+  final bool isBlocking;
+}
+
+/// What the rules say about a shift: what blocks saving first, in a red
+/// card, then the warnings, each with an orange dot.
 ///
 /// Screen readers announce the list again whenever it changes.
 class RuleMessageList extends StatelessWidget {
-  const new({required this.violations, super.key});
+  const new({required this.messages, super.key});
 
-  final List<RuleViolation> violations;
+  final List<RuleMessage> messages;
 
   @override
   Widget build(BuildContext context) {
-    final sorted = [
-      ...violations.where((violation) => violation.severity == Severity.block),
-      ...violations.where((violation) => violation.severity == Severity.warn),
+    final blocking = [
+      for (final message in messages)
+        if (message.isBlocking) message,
+    ];
+    final warnings = [
+      for (final message in messages)
+        if (!message.isBlocking) message,
     ];
 
     return Semantics(
       liveRegion: true,
       child: Column(
         mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: AppSpace.s2,
-        children: [for (final violation in sorted) _RuleMessage(violation)],
+        children: [
+          if (blocking.isNotEmpty) _BlockingCard(blocking),
+          for (final warning in warnings) _Warning(warning),
+        ],
       ),
     );
   }
 }
 
-/// A colored dot and the rule's sentence.
-class _RuleMessage extends StatelessWidget {
-  const new(this.violation);
+/// The messages that stop saving, together in one red card.
+class _BlockingCard extends StatelessWidget {
+  const new(this.messages);
 
-  final RuleViolation violation;
+  final List<RuleMessage> messages;
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final isBlocking = violation.severity == Severity.block;
+    final error = Theme.of(context).colorScheme.error;
+    final text = Theme.of(context).textTheme.bodySmall;
+
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: error.withValues(alpha: 0.08),
+        border: Border.all(color: error.withValues(alpha: 0.4)),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpace.s3),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: AppSpace.s2,
+          children: [
+            for (final message in messages)
+              Text(message.text, style: text?.copyWith(color: error)),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// An orange dot and the warning's sentence.
+class _Warning extends StatelessWidget {
+  const new(this.message);
+
+  final RuleMessage message;
+
+  @override
+  Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme.bodySmall;
 
     return Row(
@@ -55,16 +100,16 @@ class _RuleMessage extends StatelessWidget {
             width: 6,
             height: 6,
             decoration: BoxDecoration(
-              color: isBlocking ? scheme.error : AppTokens.of(context).warn,
+              color: AppTokens.of(context).warn,
               shape: BoxShape.circle,
             ),
           ),
         ),
         Expanded(
           child: Text(
-            ruleMessage(violation.rule),
+            message.text,
             style: text?.copyWith(
-              color: isBlocking ? scheme.error : scheme.onSurface,
+              color: Theme.of(context).colorScheme.onSurface,
             ),
           ),
         ),

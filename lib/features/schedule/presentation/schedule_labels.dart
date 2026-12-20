@@ -2,6 +2,7 @@ import 'package:intl/intl.dart';
 import 'package:shift_planner/core/utils/dates.dart';
 import 'package:shift_planner/features/employees/domain/entities/person.dart';
 import 'package:shift_planner/features/schedule/domain/entities/absence.dart';
+import 'package:shift_planner/features/schedule/domain/entities/joined_shift.dart';
 import 'package:shift_planner/features/schedule/domain/entities/shift.dart';
 import 'package:shift_planner/features/schedule/domain/rules/rest_time_rule.dart';
 import 'package:shift_planner/features/schedule/domain/rules/rule_violation.dart';
@@ -87,6 +88,18 @@ String violationMessage(RuleViolation violation, ScheduleContext context) {
   return sentence ?? ruleMessage(violation.rule);
 }
 
+/// What saving a joined shift does, e.g. "Joins Tom's 07:00-15:00 shift.
+/// Saved as one shift: 07:00-17:00 (10 h)."
+String joinedShiftMessage(JoinedShift joined, ScheduleContext context) {
+  final shift = joined.shift;
+  final name = context.people[shift.personId]?.firstName;
+  final owner = name == null ? 'the' : "$name's";
+  final joinedTimes = joined.joinedShifts.map(_times).join(' and ');
+  final shifts = joined.joinedShifts.length == 1 ? 'shift' : 'shifts';
+  return 'Joins $owner $joinedTimes $shifts. Saved as one shift: '
+      '${_times(shift)} (${_hours(shift.duration)}).';
+}
+
 String _restMessage(
   String name,
   Shift checkedShift,
@@ -119,21 +132,24 @@ String? _coverageMessage(RuleViolation violation, ScheduleContext context) {
 /// "Tuesday 15, 07:00-15:00 in Gent".
 String _shiftLabel(Shift shift, ScheduleContext context) {
   final location = context.locations[shift.locationId]?.name;
-  final times = '${clockTime(shift.start)}-${clockTime(shift.end)}';
-  return '${_day(shift.day)}, $times${location == null ? '' : ' in $location'}';
+  final where = location == null ? '' : ' in $location';
+  return '${_day(shift.day)}, ${_times(shift)}$where';
 }
+
+/// "07:00-15:00".
+String _times(Shift shift) =>
+    '${clockTime(shift.start)}-${clockTime(shift.end)}';
 
 /// "Tuesday 15".
 String _day(DateTime day) => DateFormat('EEEE d').format(day);
 
+/// "38" for whole hours, "37.5" otherwise.
+String hoursLabel(double hours) => hours == hours.roundToDouble()
+    ? hours.toStringAsFixed(0)
+    : hours.toStringAsFixed(1);
+
 /// "11 h", or "7.5 h" when it is not a whole hour.
-String _hours(Duration time) {
-  final hours = time.inMinutes / 60;
-  final number = hours == hours.roundToDouble()
-      ? hours.round().toString()
-      : hours.toStringAsFixed(1);
-  return '$number h';
-}
+String _hours(Duration time) => '${hoursLabel(time.inMinutes / 60)} h';
 
 /// "is on leave", "is sick", ... as in "Ellen is on leave".
 String _absentAs(AbsenceType type) => switch (type) {

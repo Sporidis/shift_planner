@@ -163,7 +163,7 @@ void main() {
     test('judges the draft with the real rules', () {
       // Two hours is too short: ShiftLengthRule blocks it.
       final result = checkDraft(
-        _draft(from: 7, to: 9),
+        _draft(to: 9),
         ScheduleContext(weekStart: DateTime(2026, 12, 14)),
         const RulesEngine.standard(),
       );

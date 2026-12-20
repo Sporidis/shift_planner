@@ -22,16 +22,15 @@ final class ShiftDraft {
   /// The usual shift for [person] on [day], as a starting point: bakers in
   /// the early morning, everyone else in the morning, at their home
   /// location.
-  static ShiftDraft suggested(Person person, DateTime day) {
-    final isBaker = person.jobFunction == JobFunction.baker;
-    return ShiftDraft(
-      personId: person.id,
-      locationId: person.homeLocationId,
-      day: DateTime(day.year, day.month, day.day),
-      startTime: Duration(hours: isBaker ? 4 : 7),
-      endTime: Duration(hours: isBaker ? 12 : 13),
-    );
-  }
+  new suggested(Person person, DateTime date)
+    : personId = person.id,
+      locationId = person.homeLocationId,
+      day = DateTime(date.year, date.month, date.day),
+      startTime = Duration(hours: _isBaker(person) ? 4 : 7),
+      endTime = Duration(hours: _isBaker(person) ? 12 : 13);
+
+  static bool _isBaker(Person person) =>
+      person.jobFunction == JobFunction.baker;
 
   /// The id a draft has while the rules check it: it is not saved yet.
   static const draftId = 'draft';

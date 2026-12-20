@@ -78,7 +78,7 @@ void main() {
 
     expect(
       tester.getSemantics(find.byType(RuleMessageList)),
-      containsSemantics(isLiveRegion: true),
+      isSemantics(isLiveRegion: true),
     );
     semantics.dispose();
   });

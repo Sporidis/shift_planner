@@ -11,7 +11,6 @@ Widget buildShiftPreviewPlayground(BuildContext context) {
   final from = context.knobs.double.slider(
     label: 'Start (h)',
     initialValue: 7,
-    min: 0,
     max: 23.5,
     divisions: 47,
   );

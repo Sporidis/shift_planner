@@ -3,6 +3,7 @@ import 'package:shift_planner/features/schedule/domain/entities/shift.dart';
 import 'package:shift_planner/features/schedule/domain/rules/rest_time_rule.dart';
 import 'package:shift_planner/features/schedule/domain/rules/rule_violation.dart';
 import 'package:shift_planner/features/schedule/domain/rules/schedule_context.dart';
+import 'package:shift_planner/features/schedule/domain/rules/violation_detail.dart';
 
 void main() {
   const rule = RestTimeRule();
@@ -92,10 +93,10 @@ void main() {
   });
 
   test('allows shifts when the person has no other shifts', () {
-    final shiftWithoutOtherShifts = createShift(day: 1, from: 8, to: 16);
+    final shiftWithoutConflictingShifts = createShift(day: 1, from: 8, to: 16);
     const context = ScheduleContext();
 
-    final violation = rule.check(shiftWithoutOtherShifts, context);
+    final violation = rule.check(shiftWithoutConflictingShifts, context);
 
     expect(violation, isNull);
   });
@@ -140,5 +141,43 @@ void main() {
     );
 
     expect(violation?.rule, RuleId.restTime);
+  });
+
+  test('names the shift it is too close to', () {
+    final thisShift = createShift(day: 1, from: 8, to: 16);
+    final nextShift = createShift(id: 's2', day: 1, from: 20, to: 23);
+
+    final violation = rule.check(
+      thisShift,
+      ScheduleContext(shifts: [nextShift]),
+    );
+
+    expect(
+      violation?.detail,
+      isA<ConflictingShift>().having(
+        (detail) => detail.shift,
+        'shift',
+        nextShift,
+      ),
+    );
+  });
+
+  group('restBetween', () {
+    final dayShift = createShift(day: 1, from: 8, to: 16);
+    final eveningShift = createShift(id: 's2', day: 1, from: 20, to: 23);
+
+    test('is the time from the end of one shift to the start of the next', () {
+      expect(
+        RestTimeRule.restBetween(dayShift, eveningShift),
+        const Duration(hours: 4),
+      );
+    });
+
+    test('does not depend on the order of the shifts', () {
+      expect(
+        RestTimeRule.restBetween(eveningShift, dayShift),
+        const Duration(hours: 4),
+      );
+    });
   });
 }

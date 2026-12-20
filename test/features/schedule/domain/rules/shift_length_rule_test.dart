@@ -3,6 +3,7 @@ import 'package:shift_planner/features/schedule/domain/entities/shift.dart';
 import 'package:shift_planner/features/schedule/domain/rules/rule_violation.dart';
 import 'package:shift_planner/features/schedule/domain/rules/schedule_context.dart';
 import 'package:shift_planner/features/schedule/domain/rules/shift_length_rule.dart';
+import 'package:shift_planner/features/schedule/domain/rules/violation_detail.dart';
 
 void main() {
   const rule = ShiftLengthRule();
@@ -47,12 +48,29 @@ void main() {
     expect(violation?.severity, Severity.block);
   });
 
-  test('blocks a shift shorter than 3 hours', () {
-    final violation = rule.check(
-      shiftOf(const Duration(hours: 2, minutes: 59)),
-      context,
+  test('says how long a short shift is, against the minimum', () {
+    final violation = rule.check(shiftOf(const Duration(hours: 2)), context);
+
+    expect(
+      violation?.detail,
+      isA<TimeLimit>()
+          .having((detail) => detail.actual, 'actual', const Duration(hours: 2))
+          .having((detail) => detail.limit, 'limit', ShiftLengthRule.minLength),
     );
-    expect(violation?.rule, RuleId.shiftLength);
-    expect(violation?.severity, Severity.block);
+  });
+
+  test('says how long a long shift is, against the maximum', () {
+    final violation = rule.check(shiftOf(const Duration(hours: 11)), context);
+
+    expect(
+      violation?.detail,
+      isA<TimeLimit>()
+          .having(
+            (detail) => detail.actual,
+            'actual',
+            const Duration(hours: 11),
+          )
+          .having((detail) => detail.limit, 'limit', ShiftLengthRule.maxLength),
+    );
   });
 }

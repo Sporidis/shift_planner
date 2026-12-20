@@ -3,6 +3,7 @@ import 'package:shift_planner/features/schedule/domain/entities/shift.dart';
 import 'package:shift_planner/features/schedule/domain/rules/rule_violation.dart';
 import 'package:shift_planner/features/schedule/domain/rules/schedule_context.dart';
 import 'package:shift_planner/features/schedule/domain/rules/shift_overlap_rule.dart';
+import 'package:shift_planner/features/schedule/domain/rules/violation_detail.dart';
 
 void main() {
   const rule = ShiftOverlapRule();
@@ -41,6 +42,22 @@ void main() {
 
     expect(violation?.shiftId, 's2');
     expect(violation?.personId, 'p1');
+  });
+
+  test('names the shift it overlaps', () {
+    final existingShift = shift(from: 8, to: 16);
+    final context = ScheduleContext(shifts: [existingShift]);
+
+    final violation = rule.check(shift(from: 12, to: 20, id: 's2'), context);
+
+    expect(
+      violation?.detail,
+      isA<ConflictingShift>().having(
+        (detail) => detail.shift,
+        'shift',
+        existingShift,
+      ),
+    );
   });
 
   test('blocks overlapping shifts of the same person at another location', () {

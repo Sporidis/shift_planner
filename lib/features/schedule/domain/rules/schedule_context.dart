@@ -33,11 +33,13 @@ final class ScheduleContext {
   /// `null` when only single shifts are checked.
   final DateTime? weekStart;
 
-  /// The other shifts of [shift]'s person, without [shift] itself.
+  /// The shifts of [shift]'s person, without [shift] itself.
   ///
   /// When an existing shift is edited, it must not clash with its old self.
-  Iterable<Shift> otherShiftsOf(Shift shift) => shifts.where(
-    (other) => other.personId == shift.personId && other.id != shift.id,
+  Iterable<Shift> shiftsOfSamePerson(Shift shift) => shifts.where(
+    (existingShift) =>
+        existingShift.personId == shift.personId &&
+        existingShift.id != shift.id,
   );
 
   /// The shifts that start in the week of [weekStart], or all [shifts] when

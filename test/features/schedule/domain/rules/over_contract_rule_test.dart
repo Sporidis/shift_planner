@@ -4,6 +4,7 @@ import 'package:shift_planner/features/schedule/domain/entities/shift.dart';
 import 'package:shift_planner/features/schedule/domain/rules/over_contract_rule.dart';
 import 'package:shift_planner/features/schedule/domain/rules/rule_violation.dart';
 import 'package:shift_planner/features/schedule/domain/rules/schedule_context.dart';
+import 'package:shift_planner/features/schedule/domain/rules/violation_detail.dart';
 
 void main() {
   const rule = OverContractRule();
@@ -93,6 +94,16 @@ void main() {
     expect(violations.single.severity, Severity.warn);
     expect(violations.single.personId, 'p1');
     expect(violations.single.shiftId, isNull);
+    expect(
+      violations.single.detail,
+      isA<TimeLimit>()
+          .having(
+            (detail) => detail.actual,
+            'actual',
+            const Duration(hours: 17),
+          )
+          .having((detail) => detail.limit, 'limit', const Duration(hours: 16)),
+    );
   });
 
   test('returns one violation per person over their contract', () {

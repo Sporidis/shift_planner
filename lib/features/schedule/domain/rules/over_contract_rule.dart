@@ -1,6 +1,7 @@
 import 'package:shift_planner/features/schedule/domain/rules/rule.dart';
 import 'package:shift_planner/features/schedule/domain/rules/rule_violation.dart';
 import 'package:shift_planner/features/schedule/domain/rules/schedule_context.dart';
+import 'package:shift_planner/features/schedule/domain/rules/violation_detail.dart';
 
 /// Warns when a person is scheduled for more hours than their contract.
 ///
@@ -23,11 +24,13 @@ final class OverContractRule implements WeekRule {
     return [
       for (final MapEntry(key: personId, value: total) in scheduled.entries)
         if (context.people[personId] case final person?)
-          if (total > _contractOf(person.contractHours))
+          if (_contractOf(person.contractHours) case final contract
+              when total > contract)
             RuleViolation(
               rule: RuleId.overContract,
               severity: Severity.warn,
               personId: personId,
+              detail: TimeLimit(actual: total, limit: contract),
             ),
     ];
   }

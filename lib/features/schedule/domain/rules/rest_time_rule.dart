@@ -2,6 +2,7 @@ import 'package:shift_planner/features/schedule/domain/entities/shift.dart';
 import 'package:shift_planner/features/schedule/domain/rules/rule.dart';
 import 'package:shift_planner/features/schedule/domain/rules/rule_violation.dart';
 import 'package:shift_planner/features/schedule/domain/rules/schedule_context.dart';
+import 'package:shift_planner/features/schedule/domain/rules/violation_detail.dart';
 
 /// Warns when a person has less than 11 hours of rest between two shifts.
 ///
@@ -14,22 +15,35 @@ final class RestTimeRule implements ShiftRule {
 
   @override
   RuleViolation? check(Shift shift, ScheduleContext context) {
-    final hasTooLittleRest = context.otherShiftsOf(shift).any((other) {
-      // Overlap is the OverlapRule's job; don't report it twice.
-      if (shift.overlaps(other)) return false;
-
-      final gap = other.start.isAfter(shift.start)
-          ? other.start.difference(shift.end)
-          : shift.start.difference(other.end);
-      return gap < minRest;
-    });
-    if (!hasTooLittleRest) return null;
+    final tooCloseShift = context
+        .shiftsOfSamePerson(shift)
+        .where((existingShift) => _restIsTooShort(shift, existingShift))
+        .firstOrNull;
+    if (tooCloseShift == null) return null;
 
     return RuleViolation(
       rule: RuleId.restTime,
       severity: Severity.warn,
       shiftId: shift.id,
       personId: shift.personId,
+      detail: ConflictingShift(tooCloseShift),
     );
+  }
+
+  /// Whether there is less than [minRest] between the two shifts.
+  ///
+  /// Overlapping shifts are the OverlapRule's job; they are not reported
+  /// twice.
+  static bool _restIsTooShort(Shift shift, Shift existingShift) =>
+      !shift.overlaps(existingShift) &&
+      restBetween(shift, existingShift) < minRest;
+
+  /// The time off between two shifts that don't overlap, in either order.
+  /// The messages use it too.
+  static Duration restBetween(Shift shift, Shift neighbour) {
+    final (earlier, later) = shift.start.isBefore(neighbour.start)
+        ? (shift, neighbour)
+        : (neighbour, shift);
+    return later.start.difference(earlier.end);
   }
 }

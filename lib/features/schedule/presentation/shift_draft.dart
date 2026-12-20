@@ -1,0 +1,137 @@
+import 'package:meta/meta.dart';
+import 'package:shift_planner/features/employees/domain/entities/person.dart';
+import 'package:shift_planner/features/schedule/domain/entities/shift.dart';
+import 'package:shift_planner/features/schedule/domain/rules/rule_violation.dart';
+import 'package:shift_planner/features/schedule/domain/rules/rules_engine.dart';
+import 'package:shift_planner/features/schedule/domain/rules/schedule_context.dart';
+
+/// A shift while it is being filled in: what the shift dialog edits.
+///
+/// Times are times of day on [day]. An end at or before the start runs into
+/// the next day, like a night shift.
+@immutable
+final class ShiftDraft {
+  const new({
+    required this.personId,
+    required this.locationId,
+    required this.day,
+    required this.startTime,
+    required this.endTime,
+  });
+
+  /// The usual shift for [person] on [day], as a starting point: bakers in
+  /// the early morning, everyone else in the morning, at their home
+  /// location.
+  static ShiftDraft suggested(Person person, DateTime day) {
+    final isBaker = person.jobFunction == JobFunction.baker;
+    return ShiftDraft(
+      personId: person.id,
+      locationId: person.homeLocationId,
+      day: DateTime(day.year, day.month, day.day),
+      startTime: Duration(hours: isBaker ? 4 : 7),
+      endTime: Duration(hours: isBaker ? 12 : 13),
+    );
+  }
+
+  /// The id a draft has while the rules check it: it is not saved yet.
+  static const draftId = 'draft';
+
+  final String personId;
+  final String locationId;
+
+  /// Midnight of the day the shift starts.
+  final DateTime day;
+
+  final Duration startTime;
+  final Duration endTime;
+
+  DateTime get start => _onDay(startTime, extraDays: 0);
+
+  DateTime get end => _onDay(endTime, extraDays: endTime > startTime ? 0 : 1);
+
+  Duration get duration => end.difference(start);
+
+  /// The shift this draft describes, with [id].
+  Shift toShift({String id = draftId}) => Shift(
+    id: id,
+    personId: personId,
+    locationId: locationId,
+    start: start,
+    end: end,
+  );
+
+  ShiftDraft copyWith({
+    String? personId,
+    String? locationId,
+    DateTime? day,
+    Duration? startTime,
+    Duration? endTime,
+  }) => ShiftDraft(
+    personId: personId ?? this.personId,
+    locationId: locationId ?? this.locationId,
+    day: day ?? this.day,
+    startTime: startTime ?? this.startTime,
+    endTime: endTime ?? this.endTime,
+  );
+
+  /// [time] of day, [extraDays] after [day]. Built from the calendar date,
+  /// so a clock change can't move it.
+  DateTime _onDay(Duration time, {required int extraDays}) =>
+      DateTime(day.year, day.month, day.day + extraDays, 0, time.inMinutes);
+
+  @override
+  bool operator ==(Object other) =>
+      other is ShiftDraft &&
+      other.personId == personId &&
+      other.locationId == locationId &&
+      other.day == day &&
+      other.startTime == startTime &&
+      other.endTime == endTime;
+
+  @override
+  int get hashCode =>
+      Object.hash(personId, locationId, day, startTime, endTime);
+}
+
+/// What the rules say about a draft, before it is saved.
+@immutable
+final class DraftCheck {
+  const new(this.violations);
+
+  final List<RuleViolation> violations;
+
+  /// Rules that stop the shift from being saved.
+  List<RuleViolation> get blocking => [
+    for (final violation in violations)
+      if (violation.severity == Severity.block) violation,
+  ];
+
+  /// Rules the manager may knowingly break.
+  List<RuleViolation> get warnings => [
+    for (final violation in violations)
+      if (violation.severity == Severity.warn) violation,
+  ];
+
+  bool get canSave => blocking.isEmpty;
+}
+
+/// Runs the rules over [draft] as if it were already in [context]'s week.
+///
+/// Keeps what is about this shift, plus this person going over their
+/// contract: the week's other problems are not the dialog's business.
+DraftCheck checkDraft(
+  ShiftDraft draft,
+  ScheduleContext context,
+  RulesEngine engine,
+) {
+  final shift = draft.toShift();
+  final week = engine.checkWeek(context.withShift(shift));
+
+  return DraftCheck([
+    for (final violation in week)
+      if (violation.shiftId == shift.id ||
+          (violation.rule == RuleId.overContract &&
+              violation.personId == draft.personId))
+        violation,
+  ]);
+}

@@ -55,6 +55,23 @@ final class ScheduleContext {
     );
   }
 
+  /// This context with [shift] in it: replacing the shift with the same id,
+  /// or added when it is new. Lets the rules judge a shift before it is
+  /// saved.
+  ScheduleContext withShift(Shift shift) => ScheduleContext(
+    shifts: [
+      for (final other in shifts)
+        if (other.id != shift.id) other,
+      shift,
+    ],
+    people: people,
+    locations: locations,
+    openingHours: openingHours,
+    closures: closures,
+    absences: absences,
+    weekStart: weekStart,
+  );
+
   /// Whether [location] is open on [day]: it has opening hours that
   /// weekday, and no closure that date.
   bool isOpen(Location location, DateTime day) {

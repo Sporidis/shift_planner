@@ -143,9 +143,7 @@ void main() {
   });
 
   group('avatar', () {
-    testWidgets('is filled with the location color for a lead', (
-      tester,
-    ) async {
+    testWidgets('is filled with the location color for a lead', (tester) async {
       await pumpCell(tester, leadColor: LocationColor.blue);
 
       expect(
@@ -156,9 +154,8 @@ void main() {
 
     testWidgets('stays quiet for everyone else', (tester) async {
       await pumpCell(tester);
-      final scheme = Theme.of(
-        tester.element(find.byType(PersonCell)),
-      ).colorScheme;
+      final scheme = Theme.of(tester.element(find.byType(PersonCell)))
+          .colorScheme;
 
       expect(avatarFill(tester), scheme.surfaceContainerHighest);
     });

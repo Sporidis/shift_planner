@@ -90,7 +90,16 @@ class PersonCell extends StatelessWidget {
                           style: text.labelSmall?.copyWith(color: tokens.faint),
                         ),
                       ),
-                      ?badge,
+                      // Shrinks instead of overflowing when even the badge
+                      // does not fit, e.g. with very large system text.
+                      if (badge != null)
+                        Flexible(
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: badge,
+                          ),
+                        ),
                     ],
                   ),
                 ],

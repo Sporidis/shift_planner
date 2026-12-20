@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shift_planner/core/theme/app_theme.dart';
 import 'package:shift_planner/core/theme/app_tokens.dart';
 import 'package:shift_planner/core/theme/location_color.dart';
+import 'package:shift_planner/features/schedule/presentation/widgets/person_avatar.dart';
 import 'package:shift_planner/features/schedule/presentation/widgets/person_badge.dart';
 import 'package:shift_planner/features/schedule/presentation/widgets/person_cell.dart';
 

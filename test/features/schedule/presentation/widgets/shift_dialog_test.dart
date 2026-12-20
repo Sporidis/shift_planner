@@ -33,7 +33,7 @@ ShiftDraft _draft(String personId, int day) => ShiftDraft(
 /// What the dialog gave back, once it closed.
 class _Outcome {
   ShiftDraft? draft;
-  var closed = false;
+  bool closed = false;
 }
 
 void main() {
@@ -54,13 +54,13 @@ void main() {
           body: Builder(
             builder: (context) => TextButton(
               onPressed: () async {
-                outcome.draft = await showShiftDialog(
+                outcome..draft = await showShiftDialog(
                   context,
                   draft: draft,
                   schedule: sampleContext(),
                   rules: const RulesEngine.standard(),
-                );
-                outcome.closed = true;
+                )
+                ..closed = true;
               },
               child: const Text('open'),
             ),

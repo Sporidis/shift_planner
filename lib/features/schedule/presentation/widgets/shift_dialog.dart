@@ -317,7 +317,7 @@ class _TimeFields extends StatelessWidget {
   final ValueChanged<ShiftDraft> onChanged;
 
   /// 03:00, 03:30, … 23:30.
-  static final _times = [
+  static final List<Duration> _times = [
     for (var minutes = 3 * 60; minutes < 24 * 60; minutes += 30)
       Duration(minutes: minutes),
   ];

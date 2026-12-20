@@ -1,117 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shift_planner/core/theme/app_theme.dart';
-import 'package:shift_planner/core/theme/location_color.dart';
 import 'package:shift_planner/features/employees/domain/entities/person.dart';
-import 'package:shift_planner/features/locations/domain/entities/location.dart';
 import 'package:shift_planner/features/schedule/domain/entities/absence.dart';
 import 'package:shift_planner/features/schedule/domain/entities/shift.dart';
 import 'package:shift_planner/features/schedule/domain/rules/rule_violation.dart';
-import 'package:shift_planner/features/schedule/domain/rules/schedule_context.dart';
 import 'package:shift_planner/features/schedule/presentation/schedule_labels.dart';
-import 'package:shift_planner/features/schedule/presentation/week_grid.dart';
 import 'package:shift_planner/features/schedule/presentation/widgets/day_header.dart';
 import 'package:shift_planner/features/schedule/presentation/widgets/location_group_header.dart';
 import 'package:shift_planner/features/schedule/presentation/widgets/shift_bar.dart';
 import 'package:shift_planner/features/schedule/presentation/widgets/week_timeline.dart';
 
-/// Monday 14 December 2026.
-final _monday = DateTime(2026, 12, 14);
-
-/// [hour] o'clock, [day] days after [_monday].
-DateTime _at(int day, int hour) =>
-    DateTime(_monday.year, _monday.month, _monday.day + day, hour);
-
-Person _person(
-  String id,
-  String firstName,
-  JobFunction job,
-  String home, {
-  bool isStudent = false,
-}) => Person(
-  id: id,
-  firstName: firstName,
-  lastName: 'Peeters',
-  jobFunction: job,
-  contractHours: 38,
-  homeLocationId: home,
-  isStudent: isStudent,
-);
-
-/// A small week: Tom leads Gent, Lien is a student who breaks a rule on
-/// Wednesday, Pieter bakes on Monday, and Tom has an exam on Thursday.
-WeekGrid _sampleGrid() {
-  final context = ScheduleContext(
-    weekStart: _monday,
-    locations: const {
-      'gent': Location(
-        id: 'gent',
-        name: 'Gent',
-        type: LocationType.shop,
-        color: LocationColor.blue,
-        personInChargeId: 'tom',
-      ),
-      'bakehouse': Location(
-        id: 'bakehouse',
-        name: 'Bakehouse',
-        type: LocationType.bakehouse,
-        color: LocationColor.amber,
-      ),
-    },
-    people: {
-      'tom': _person('tom', 'Tom', JobFunction.seller, 'gent'),
-      'lien': _person(
-        'lien',
-        'Lien',
-        JobFunction.seller,
-        'gent',
-        isStudent: true,
-      ),
-      'pieter': _person('pieter', 'Pieter', JobFunction.baker, 'bakehouse'),
-    },
-    shifts: [
-      Shift(
-        id: 's-tom',
-        personId: 'tom',
-        locationId: 'gent',
-        start: _at(1, 7),
-        end: _at(1, 15),
-      ),
-      Shift(
-        id: 's-lien',
-        personId: 'lien',
-        locationId: 'gent',
-        start: _at(2, 14),
-        end: _at(2, 18),
-      ),
-      Shift(
-        id: 's-pieter',
-        personId: 'pieter',
-        locationId: 'bakehouse',
-        start: _at(0, 3),
-        end: _at(0, 11),
-      ),
-    ],
-    absences: [
-      Absence(
-        id: 'a-tom',
-        personId: 'tom',
-        start: _at(3, 0),
-        end: _at(4, 0),
-        type: AbsenceType.exam,
-      ),
-    ],
-  );
-
-  return buildWeekGrid(context, const [
-    RuleViolation(
-      rule: RuleId.studentWeekday,
-      severity: Severity.warn,
-      shiftId: 's-lien',
-      personId: 'lien',
-    ),
-  ]);
-}
+import '../../../../helpers/sample_week_grid.dart';
 
 void main() {
   Future<void> pumpTimeline(
@@ -124,7 +24,7 @@ void main() {
         theme: buildTheme(AppTheme.light),
         home: Scaffold(
           body: WeekTimeline(
-            grid: _sampleGrid(),
+            grid: sampleWeekGrid(),
             onShiftTap: onShiftTap,
             onAddShift: onAddShift,
           ),
@@ -216,7 +116,7 @@ void main() {
       await tester.tap(find.bySemanticsLabel('Add shift for Tom on Monday'));
 
       expect(added?.$1.id, 'tom');
-      expect(added?.$2, _monday);
+      expect(added?.$2, sampleMonday);
       semantics.dispose();
     });
 

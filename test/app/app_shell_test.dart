@@ -4,6 +4,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shift_planner/app/app.dart';
 import 'package:shift_planner/features/auth/presentation/providers/auth_provider.dart';
 
+import '../helpers/app_test_overrides.dart';
+
 void main() {
   /// Pumps the app in a window [width] pixels wide.
   Future<void> pumpAppAt(WidgetTester tester, double width) async {
@@ -12,7 +14,7 @@ void main() {
       ..devicePixelRatio = 1;
     addTearDown(tester.view.reset);
 
-    final container = ProviderContainer.test()
+    final container = ProviderContainer.test(overrides: appTestOverrides)
       ..read(authProvider.notifier).signInAsManager();
     await tester.pumpWidget(
       UncontrolledProviderScope(container: container, child: const App()),

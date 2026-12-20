@@ -8,12 +8,15 @@ import 'package:shift_planner/app/routes.dart';
 import 'package:shift_planner/features/auth/presentation/login_page.dart';
 import 'package:shift_planner/features/auth/presentation/providers/auth_provider.dart';
 import 'package:shift_planner/features/auth/presentation/widgets/sign_out_button.dart';
+import 'package:shift_planner/features/schedule/presentation/schedule_page.dart';
+
+import '../helpers/app_test_overrides.dart';
 
 void main() {
   late ProviderContainer container;
 
   Future<void> pumpApp(WidgetTester tester) async {
-    container = ProviderContainer.test();
+    container = ProviderContainer.test(overrides: appTestOverrides);
     container.read(authProvider.notifier).signInAsManager();
     await tester.pumpWidget(
       UncontrolledProviderScope(container: container, child: const App()),
@@ -29,19 +32,19 @@ void main() {
   testWidgets('opens on the schedule', (tester) async {
     await pumpApp(tester);
 
-    expect(find.text('Schedule Page'), findsOneWidget);
+    expect(find.byType(SchedulePage), findsOneWidget);
   });
 
   testWidgets('every route shows its page', (tester) async {
     await pumpApp(tester);
 
-    for (final (path, title) in [
-      (Routes.employees, 'Employees Page'),
-      (Routes.locations, 'Locations Page'),
-      (Routes.schedule, 'Schedule Page'),
+    for (final (path, page) in [
+      (Routes.employees, find.text('Employees Page')),
+      (Routes.locations, find.text('Locations Page')),
+      (Routes.schedule, find.byType(SchedulePage)),
     ]) {
       await goTo(tester, path);
-      expect(find.text(title), findsOneWidget, reason: path);
+      expect(page, findsOneWidget, reason: path);
     }
   });
 
@@ -61,14 +64,14 @@ void main() {
 
     await goTo(tester, Routes.myShifts);
 
-    expect(find.text('Schedule Page'), findsOneWidget);
+    expect(find.byType(SchedulePage), findsOneWidget);
     expect(find.text('My Shifts Page'), findsNothing);
   });
 
   testWidgets('signing in on the login page opens the schedule', (
     tester,
   ) async {
-    container = ProviderContainer.test();
+    container = ProviderContainer.test(overrides: appTestOverrides);
     await tester.pumpWidget(
       UncontrolledProviderScope(container: container, child: const App()),
     );
@@ -78,13 +81,13 @@ void main() {
     await tester.tap(find.byKey(LoginPage.managerButtonKey));
     await tester.pumpAndSettle();
 
-    expect(find.text('Schedule Page'), findsOneWidget);
+    expect(find.byType(SchedulePage), findsOneWidget);
   });
 
   testWidgets('signing in as an employee opens their own shifts', (
     tester,
   ) async {
-    container = ProviderContainer.test();
+    container = ProviderContainer.test(overrides: appTestOverrides);
     await tester.pumpWidget(
       UncontrolledProviderScope(container: container, child: const App()),
     );
@@ -101,7 +104,7 @@ void main() {
 
     await goTo(tester, '/does-not-exist');
 
-    expect(find.text('Schedule Page'), findsOneWidget);
+    expect(find.byType(SchedulePage), findsOneWidget);
   });
 
   testWidgets('signing out from the shell goes back to login', (tester) async {
@@ -114,7 +117,7 @@ void main() {
   });
 
   testWidgets('an employee can sign out too', (tester) async {
-    container = ProviderContainer.test();
+    container = ProviderContainer.test(overrides: appTestOverrides);
     container.read(authProvider.notifier).signInAsEmployee('lien');
     await tester.pumpWidget(
       UncontrolledProviderScope(container: container, child: const App()),

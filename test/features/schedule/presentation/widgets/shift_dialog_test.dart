@@ -11,11 +11,8 @@ import 'package:shift_planner/features/schedule/presentation/widgets/shift_previ
 import '../../../../helpers/sample_week_grid.dart';
 
 /// [day] days after the sample Monday, at midnight.
-DateTime _day(int day) => DateTime(
-  sampleMonday.year,
-  sampleMonday.month,
-  sampleMonday.day + day,
-);
+DateTime _day(int day) =>
+    DateTime(sampleMonday.year, sampleMonday.month, sampleMonday.day + day);
 
 const _monday = 0;
 const _tuesday = 1;
@@ -54,13 +51,14 @@ void main() {
           body: Builder(
             builder: (context) => TextButton(
               onPressed: () async {
-                outcome..draft = await showShiftDialog(
-                  context,
-                  draft: draft,
-                  schedule: sampleContext(),
-                  rules: const RulesEngine.standard(),
-                )
-                ..closed = true;
+                outcome
+                  ..draft = await showShiftDialog(
+                    context,
+                    draft: draft,
+                    schedule: sampleContext(),
+                    rules: const RulesEngine.standard(),
+                  )
+                  ..closed = true;
               },
               child: const Text('open'),
             ),
@@ -96,9 +94,7 @@ void main() {
   });
 
   group('saving', () {
-    testWidgets('gives the draft back when no rule is broken', (
-      tester,
-    ) async {
+    testWidgets('gives the draft back when no rule is broken', (tester) async {
       final outcome = await openDialog(tester, _draft('tom', _monday));
 
       expect(find.text('Save'), findsOneWidget);
@@ -127,8 +123,10 @@ void main() {
       expect(find.text("Can't save"), findsOneWidget);
       expect(find.text(ruleMessage(RuleId.overlap)), findsOneWidget);
       expect(saveButton(tester).onPressed, isNull);
-      expect(tester.widget<ShiftPreview>(find.byType(ShiftPreview)).isBlocked,
-          isTrue);
+      expect(
+        tester.widget<ShiftPreview>(find.byType(ShiftPreview)).isBlocked,
+        isTrue,
+      );
     });
   });
 

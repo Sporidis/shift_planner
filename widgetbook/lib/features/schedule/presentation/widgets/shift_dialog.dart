@@ -45,26 +45,26 @@ Widget buildShiftDialogOpened(BuildContext context) {
     body: Center(
       child: Builder(
         builder: (context) => FilledButton(
-        onPressed: () async {
-          final saved = await showShiftDialog(
-            context,
-            draft: _draft('eva', 'melle', 3),
-            schedule: sampleSchedule(),
-            rules: const RulesEngine.standard(),
-          );
-          if (!context.mounted) return;
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(
-                saved == null
-                    ? 'Cancelled'
-                    : 'Saved ${saved.personId} on day ${saved.day.day}',
+          onPressed: () async {
+            final saved = await showShiftDialog(
+              context,
+              draft: _draft('eva', 'melle', 3),
+              schedule: sampleSchedule(),
+              rules: const RulesEngine.standard(),
+            );
+            if (!context.mounted) return;
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(
+                  saved == null
+                      ? 'Cancelled'
+                      : 'Saved ${saved.personId} on day ${saved.day.day}',
+                ),
               ),
-            ),
-          );
-        },
-        child: const Text('Open the shift dialog'),
-      ),
+            );
+          },
+          child: const Text('Open the shift dialog'),
+        ),
       ),
     ),
   );

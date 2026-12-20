@@ -22,8 +22,7 @@ Future<ShiftDraft?> showShiftDialog(
   required RulesEngine rules,
 }) => showDialog<ShiftDraft>(
   context: context,
-  builder: (_) =>
-      ShiftDialog(draft: draft, schedule: schedule, rules: rules),
+  builder: (_) => ShiftDialog(draft: draft, schedule: schedule, rules: rules),
 );
 
 /// Fill in a new shift: who, which day, where and when. The rules check it
@@ -126,10 +125,7 @@ class _ShiftDialogState extends State<ShiftDialog> {
                 locationId: _draft.locationId,
                 onChanged: (id) => _update(_draft.copyWith(locationId: id)),
               ),
-              _TimeFields(
-                draft: _draft,
-                onChanged: _update,
-              ),
+              _TimeFields(draft: _draft, onChanged: _update),
               if (location != null)
                 ShiftPreview(
                   day: _draft.day,

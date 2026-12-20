@@ -96,9 +96,17 @@ final class ShiftDraft {
 /// What the rules say about a draft, before it is saved.
 @immutable
 final class DraftCheck {
-  const new(this.violations, {required this.joined});
+  const new(
+    this.violations, {
+    required this.joined,
+    required this.checkedContext,
+  });
 
   final List<RuleViolation> violations;
+
+  /// The schedule as the rules judged it: with the joined shift in it. The
+  /// messages look up names, days and shifts here.
+  final ScheduleContext checkedContext;
 
   /// The draft as it will be saved: joined with the shifts it touches.
   final JoinedShift joined;
@@ -134,15 +142,21 @@ DraftCheck checkDraft(
     draftShift,
     context.shiftsOfSamePerson(draftShift),
   );
-  final week = engine.checkWeek(
-    context.withShift(joined.shift, replacing: joined.replacedIds),
+  final checkedContext = context.withShift(
+    joined.shift,
+    replacing: joined.replacedIds,
   );
+  final week = engine.checkWeek(checkedContext);
 
-  return DraftCheck([
-    for (final violation in week)
-      if (violation.shiftId == joined.shift.id ||
-          (violation.rule == RuleId.overContract &&
-              violation.personId == draft.personId))
-        violation,
-  ], joined: joined);
+  return DraftCheck(
+    [
+      for (final violation in week)
+        if (violation.shiftId == joined.shift.id ||
+            (violation.rule == RuleId.overContract &&
+                violation.personId == draft.personId))
+          violation,
+    ],
+    joined: joined,
+    checkedContext: checkedContext,
+  );
 }

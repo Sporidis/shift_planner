@@ -169,8 +169,6 @@ class _CoverageDot extends StatelessWidget {
 class _HourTicks extends StatelessWidget {
   const new();
 
-  static const _hours = [6, 12, 18];
-
   @override
   Widget build(BuildContext context) {
     final style = Theme.of(context).textTheme.labelSmall?.copyWith(
@@ -185,7 +183,7 @@ class _HourTicks extends StatelessWidget {
         children: [
           // Not shown: gives the stack the height of one line of text.
           Text(' ', style: style),
-          for (final hour in _hours)
+          for (final hour in TimelineAxis.tickHours)
             Positioned(
               left:
                   constraints.maxWidth *

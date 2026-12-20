@@ -69,4 +69,11 @@ void main() {
       expect(shortClockTime(DateTime(2026, 12, 14, 7, 30)), '07:30');
     });
   });
+
+  group('clockTimeOf', () {
+    test('writes a time of day with two digits each', () {
+      expect(clockTimeOf(const Duration(hours: 7)), '07:00');
+      expect(clockTimeOf(const Duration(hours: 13, minutes: 30)), '13:30');
+    });
+  });
 }

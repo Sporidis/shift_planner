@@ -48,4 +48,9 @@ String clockTime(DateTime time) =>
 String shortClockTime(DateTime time) =>
     time.minute == 0 ? _twoDigits(time.hour) : clockTime(time);
 
+/// "07:30" for a time of day given as time since midnight.
+String clockTimeOf(Duration timeOfDay) =>
+    '${_twoDigits(timeOfDay.inHours)}:'
+    '${_twoDigits(timeOfDay.inMinutes.remainder(60))}';
+
 String _twoDigits(int n) => n.toString().padLeft(2, '0');

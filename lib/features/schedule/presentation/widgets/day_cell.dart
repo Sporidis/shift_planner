@@ -58,9 +58,7 @@ class DayCell extends StatelessWidget {
           return Stack(
             children: [
               Positioned.fill(
-                child: CustomPaint(
-                  painter: _HourLines(scheme.outlineVariant),
-                ),
+                child: CustomPaint(painter: _HourLines(scheme.outlineVariant)),
               ),
               if (absenceLabel != null)
                 Positioned.fill(
@@ -160,9 +158,8 @@ class _Absence extends StatelessWidget {
                 label,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                  color: scheme.onSurfaceVariant,
-                ),
+                style: Theme.of(context).textTheme.labelSmall
+                    ?.copyWith(color: scheme.onSurfaceVariant),
               ),
             ),
           ),
@@ -237,11 +234,7 @@ class _AddButtonState extends State<_AddButton> {
               borderRadius: radius,
             ),
             child: Center(
-              child: Icon(
-                Icons.add,
-                size: 16,
-                color: scheme.onSurfaceVariant,
-              ),
+              child: Icon(Icons.add, size: 16, color: scheme.onSurfaceVariant),
             ),
           ),
         ),

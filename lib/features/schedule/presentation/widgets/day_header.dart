@@ -2,14 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:shift_planner/core/theme/app_constants.dart';
 import 'package:shift_planner/core/theme/app_tokens.dart';
-import 'package:shift_planner/core/theme/location_color.dart';
 import 'package:shift_planner/features/schedule/presentation/timeline_axis.dart';
+import 'package:shift_planner/features/schedule/presentation/week_grid.dart';
 
-/// Whether a shop has sales staff on a day.
-enum Coverage { covered, gap, closed }
-
-/// One shop's coverage on one day.
-typedef ShopCoverage = ({String name, LocationColor color, Coverage coverage});
+// So code that shows a DayHeader also has the types it takes.
+export 'package:shift_planner/features/schedule/presentation/week_grid.dart'
+    show Coverage, ShopCoverage;
 
 /// The short note next to the dots: "1 gap", "2 closed" or "Shops closed".
 /// Empty when every open shop is covered.

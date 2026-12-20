@@ -10,7 +10,6 @@ import 'package:shift_planner/features/schedule/presentation/providers/schedule_
 import 'package:shift_planner/features/schedule/presentation/providers/selected_week_provider.dart';
 import 'package:shift_planner/features/schedule/presentation/providers/week_issues_provider.dart';
 import 'package:shift_planner/features/schedule/presentation/week_grid.dart';
-import 'package:shift_planner/features/schedule/presentation/widgets/day_header.dart';
 
 import '../../../helpers/test_container.dart';
 
@@ -31,9 +30,7 @@ void main() {
     final context = await container.listenFuture(
       scheduleContextProvider.future,
     );
-    final violations = await container.listenFuture(
-      weekIssuesProvider.future,
-    );
+    final violations = await container.listenFuture(weekIssuesProvider.future);
     return buildWeekGrid(context, violations);
   }
 

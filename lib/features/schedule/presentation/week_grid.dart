@@ -6,7 +6,12 @@ import 'package:shift_planner/features/schedule/domain/entities/absence.dart';
 import 'package:shift_planner/features/schedule/domain/entities/shift.dart';
 import 'package:shift_planner/features/schedule/domain/rules/rule_violation.dart';
 import 'package:shift_planner/features/schedule/domain/rules/schedule_context.dart';
-import 'package:shift_planner/features/schedule/presentation/widgets/day_header.dart';
+
+/// Whether a shop has sales staff on a day.
+enum Coverage { covered, gap, closed }
+
+/// One shop's coverage on one day.
+typedef ShopCoverage = ({String name, LocationColor color, Coverage coverage});
 
 /// Everything the week timeline shows, already sorted and counted:
 /// the screen only has to lay it out.
@@ -16,6 +21,7 @@ final class WeekGrid {
     required this.weekStart,
     required this.days,
     required this.groups,
+    required this.locations,
   });
 
   final DateTime weekStart;
@@ -25,6 +31,9 @@ final class WeekGrid {
 
   /// One block per home location, in the order they are shown.
   final List<GridGroup> groups;
+
+  /// Every location by id: a shift can be outside its person's home group.
+  final Map<String, Location> locations;
 
   /// No shifts this week: the screen shows EmptyWeek instead.
   bool get isEmpty =>
@@ -109,13 +118,14 @@ WeekGrid buildWeekGrid(
 /// The lookups are `late final`: worked out the first time they are needed,
 /// then kept.
 class _WeekGridBuilder {
-  _WeekGridBuilder(this.context, this.violations);
+  new(this.context, this.violations);
 
   final ScheduleContext context;
   final List<RuleViolation> violations;
 
   WeekGrid build() => WeekGrid(
     weekStart: _weekStart,
+    locations: context.locations,
     days: [for (final date in _dates) _dayOf(date)],
     groups: [
       for (final location in _orderedLocations)
@@ -171,14 +181,15 @@ class _WeekGridBuilder {
   List<Person> _peopleIn(Location location) {
     bool leads(Person person) => person.id == location.personInChargeId;
 
-    final people = context.people.values
-        .where((person) => person.homeLocationId == location.id)
-        .where(_isShown)
-        .toList();
-    people.sort((a, b) {
-      if (leads(a) != leads(b)) return leads(a) ? -1 : 1;
-      return a.fullName.compareTo(b.fullName);
-    });
+    final people =
+        context.people.values
+            .where((person) => person.homeLocationId == location.id)
+            .where(_isShown)
+            .toList()
+          ..sort((a, b) {
+            if (leads(a) != leads(b)) return leads(a) ? -1 : 1;
+            return a.fullName.compareTo(b.fullName);
+          });
     return people;
   }
 
@@ -219,16 +230,14 @@ class _WeekGridBuilder {
       shifts: shifts,
       violations: {
         for (final shift in shifts)
-          if (_violationsOf(shift).isNotEmpty)
-            shift.id: _violationsOf(shift),
+          if (_violationsOf(shift).isNotEmpty) shift.id: _violationsOf(shift),
       },
       absence: _absenceOn(person, date),
     );
   }
 
-  List<RuleViolation> _violationsOf(Shift shift) => violations
-      .where((violation) => violation.shiftId == shift.id)
-      .toList();
+  List<RuleViolation> _violationsOf(Shift shift) =>
+      violations.where((violation) => violation.shiftId == shift.id).toList();
 
   /// Any absence that covers part of [date], like the absence repository.
   Absence? _absenceOn(Person person, DateTime date) {
@@ -246,11 +255,7 @@ class _WeekGridBuilder {
     date: date,
     coverage: [
       for (final shop in _shops)
-        (
-          name: shop.name,
-          color: shop.color,
-          coverage: _coverageOf(shop, date),
-        ),
+        (name: shop.name, color: shop.color, coverage: _coverageOf(shop, date)),
     ],
   );
 

@@ -74,7 +74,9 @@ Widget buildDayCellKinds(BuildContext context) {
   final days = [
     [_bar(7, 15)],
     [_bar(3, 11, color: LocationColor.amber)],
-    [_bar(14, 18, warnings: ['Lien is a student.'])],
+    [
+      _bar(14, 18, warnings: ['Lien is a student.']),
+    ],
     [_bar(7, 8.5)],
     [_bar(19, 23)],
     <ShiftBar>[],
@@ -84,39 +86,39 @@ Widget buildDayCellKinds(BuildContext context) {
   return SingleChildScrollView(
     scrollDirection: Axis.horizontal,
     child: Column(
-    mainAxisSize: MainAxisSize.min,
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          for (final (i, shifts) in days.indexed)
-            DecoratedBox(
-              decoration: BoxDecoration(
-                border: i == 0 ? null : Border(left: line),
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final (i, shifts) in days.indexed)
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  border: i == 0 ? null : Border(left: line),
+                ),
+                child: SizedBox(
+                  width: _cellWidth,
+                  child: DayCell(day: _day, shifts: shifts, onAdd: () {}),
+                ),
               ),
+            DecoratedBox(
+              decoration: BoxDecoration(border: Border(left: line)),
               child: SizedBox(
                 width: _cellWidth,
-                child: DayCell(day: _day, shifts: shifts, onAdd: () {}),
+                child: DayCell(day: _day, absenceLabel: 'Leave', onAdd: () {}),
               ),
             ),
-          DecoratedBox(
-            decoration: BoxDecoration(border: Border(left: line)),
-            child: SizedBox(
-              width: _cellWidth,
-              child: DayCell(day: _day, absenceLabel: 'Leave', onAdd: () {}),
-            ),
-          ),
-        ],
-      ),
-      const Padding(
-        padding: EdgeInsets.only(top: 8),
-        child: Text(
-          'Normal · bakehouse · breaks a rule · short (1.5 h) · '
-          'past 22:00 · free (hover) · absent',
+          ],
         ),
-      ),
-    ],
+        const Padding(
+          padding: EdgeInsets.only(top: 8),
+          child: Text(
+            'Normal · bakehouse · breaks a rule · short (1.5 h) · '
+            'past 22:00 · free (hover) · absent',
+          ),
+        ),
+      ],
     ),
   );
 }

@@ -2,14 +2,30 @@ import 'package:flutter/material.dart';
 import 'package:shift_planner/core/theme/app_constants.dart';
 import 'package:shift_planner/core/theme/app_tokens.dart';
 
-/// One line in a [RuleMessageList]: what is wrong, and whether it stops
-/// the shift from being saved.
+/// One line in a [RuleMessageList]: what is wrong, whether it stops the
+/// shift from being saved, and what can be done about it.
 @immutable
 final class RuleMessage {
-  const new({required this.text, required this.isBlocking});
+  const new({
+    required this.text,
+    required this.isBlocking,
+    this.actions = const [],
+  });
 
   final String text;
   final bool isBlocking;
+
+  /// Buttons under the message, e.g. a fix.
+  final List<RuleAction> actions;
+}
+
+/// A button under a rule message.
+@immutable
+final class RuleAction {
+  const new({required this.label, required this.onPressed});
+
+  final String label;
+  final VoidCallback onPressed;
 }
 
 /// What the rules say about a shift: what blocks saving first, in a red
@@ -71,7 +87,7 @@ class _BlockingCard extends StatelessWidget {
           spacing: AppSpace.s2,
           children: [
             for (final message in messages)
-              Text(message.text, style: text?.copyWith(color: error)),
+              _TextWithActions(message, style: text?.copyWith(color: error)),
           ],
         ),
       ),
@@ -106,12 +122,48 @@ class _Warning extends StatelessWidget {
           ),
         ),
         Expanded(
-          child: Text(
-            message.text,
+          child: _TextWithActions(
+            message,
             style: text?.copyWith(
               color: Theme.of(context).colorScheme.onSurface,
             ),
           ),
+        ),
+      ],
+    );
+  }
+}
+
+/// A message's sentence, with its buttons under it.
+class _TextWithActions extends StatelessWidget {
+  const new(this.message, {required this.style});
+
+  final RuleMessage message;
+  final TextStyle? style;
+
+  @override
+  Widget build(BuildContext context) {
+    if (message.actions.isEmpty) return Text(message.text, style: style);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: AppSpace.s2,
+      children: [
+        Text(message.text, style: style),
+        Wrap(
+          spacing: AppSpace.s2,
+          runSpacing: AppSpace.s2,
+          children: [
+            for (final action in message.actions)
+              OutlinedButton(
+                onPressed: action.onPressed,
+                style: OutlinedButton.styleFrom(
+                  visualDensity: VisualDensity.compact,
+                  textStyle: Theme.of(context).textTheme.labelMedium,
+                ),
+                child: Text(action.label),
+              ),
+          ],
         ),
       ],
     );

@@ -12,6 +12,7 @@ import 'package:shift_planner/features/schedule/presentation/day_strip.dart';
 import 'package:shift_planner/features/schedule/presentation/schedule_labels.dart';
 import 'package:shift_planner/features/schedule/presentation/shift_choices.dart';
 import 'package:shift_planner/features/schedule/presentation/shift_draft.dart';
+import 'package:shift_planner/features/schedule/presentation/shift_fixes.dart';
 import 'package:shift_planner/features/schedule/presentation/week_grid.dart';
 import 'package:shift_planner/features/schedule/presentation/widgets/day_picker.dart';
 import 'package:shift_planner/features/schedule/presentation/widgets/day_strip_view.dart';
@@ -130,7 +131,16 @@ class _ShiftDialogState extends State<ShiftDialog> {
         ),
       ],
     );
-    final review = _Review(check: check);
+    final review = _Review(
+      check: check,
+      fixesOf: (violation) => fixesFor(
+        violation,
+        draft: _draft,
+        schedule: _schedule,
+        engine: widget.rules,
+      ),
+      onFix: _update,
+    );
     final saveButton = FilledButton(
       key: ShiftDialog.saveButtonKey,
       onPressed: check.canSave
@@ -379,9 +389,15 @@ class _FootNote extends StatelessWidget {
 /// What the manager needs to decide: the day at that location, what the
 /// rules say, and whether it joins a shift.
 class _Review extends StatelessWidget {
-  const new({required this.check});
+  const new({required this.check, required this.fixesOf, required this.onFix});
 
   final DraftCheck check;
+
+  /// The fixes for one of [check]'s violations.
+  final List<ShiftFix> Function(RuleViolation violation) fixesOf;
+
+  /// Fills in the form with a fix.
+  final ValueChanged<ShiftDraft> onFix;
 
   @override
   Widget build(BuildContext context) {
@@ -390,6 +406,10 @@ class _Review extends StatelessWidget {
         RuleMessage(
           text: violationMessage(violation, check.checkedContext),
           isBlocking: violation.severity == Severity.block,
+          actions: [
+            for (final fix in fixesOf(violation))
+              RuleAction(label: fix.label, onPressed: () => onFix(fix.draft)),
+          ],
         ),
     ];
 

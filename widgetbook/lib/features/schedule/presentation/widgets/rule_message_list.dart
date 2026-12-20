@@ -3,9 +3,10 @@ import 'package:shift_planner/features/schedule/presentation/widgets/rule_messag
 import 'package:widgetbook/widgetbook.dart';
 import 'package:widgetbook_annotation/widgetbook_annotation.dart' as widgetbook;
 
-const _overlap = RuleMessage(
+final _overlap = RuleMessage(
   text: "Overlaps Tom's shift on Tuesday 15, 07:00-15:00 in Gent.",
   isBlocking: true,
+  actions: [RuleAction(label: "Extend Tom's shift to 17:00", onPressed: () {})],
 );
 const _workingDay = RuleMessage(
   text: 'Tom works 11 h on Tuesday 15. At most 10 h a day.',
@@ -30,7 +31,7 @@ const _overContract = RuleMessage(
 @widgetbook.UseCase(name: 'Playground', type: RuleMessageList)
 Widget buildRuleMessageListPlayground(BuildContext context) {
   final messages = [
-    for (final (label, message) in const [
+    for (final (label, message) in [
       ('overlap', _overlap),
       ('working day', _workingDay),
       ('student', _student),
@@ -50,7 +51,7 @@ Widget buildRuleMessageListPlayground(BuildContext context) {
 /// Every kind at once: the longest the list gets.
 @widgetbook.UseCase(name: 'Everything', type: RuleMessageList)
 Widget buildRuleMessageListAll(BuildContext context) {
-  return const SizedBox(
+  return SizedBox(
     width: 420,
     child: RuleMessageList(
       messages: [_overlap, _workingDay, _student, _rest, _overContract],

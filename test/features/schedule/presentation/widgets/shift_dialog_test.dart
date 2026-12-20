@@ -130,6 +130,17 @@ void main() {
       expect(saveButton(tester).onPressed, isNull);
     });
 
+    testWidgets('can be unblocked with a fix', (tester) async {
+      await openDialog(tester, _draft('tom', _tuesday));
+
+      await tester.tap(find.text("Extend Tom's shift to 17:00"));
+      await tester.pumpAndSettle();
+
+      expect(find.text(_tomsTuesdayOverlap), findsNothing);
+      expect(find.text('15:00 – 17:00'), findsOneWidget);
+      expect(saveButton(tester).onPressed, isNotNull);
+    });
+
     testWidgets('joins a shift right after an existing one', (tester) async {
       // Tom works Tuesday 07:00-15:00; 15:00-17:00 makes it 07:00-17:00.
       final outcome = await openDialog(

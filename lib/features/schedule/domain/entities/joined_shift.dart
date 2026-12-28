@@ -27,7 +27,16 @@ final class JoinedShift {
 }
 
 /// Joins [shift] with every shift in [existingShifts] that it touches.
-JoinedShift joinTouchingShifts(Shift shift, Iterable<Shift> existingShifts) {
+///
+/// The joined shift keeps the id of the earliest shift it touches, so saving
+/// updates that one. With [keepOwnId] (when [shift] is being edited) it keeps
+/// [shift]'s own id instead, and every shift it touches is replaced: the
+/// edited shift is already stored, so it must not be left behind.
+JoinedShift joinTouchingShifts(
+  Shift shift,
+  Iterable<Shift> existingShifts, {
+  bool keepOwnId = false,
+}) {
   final touchingShifts = existingShifts.where(shift.touches).toList()
     ..sort((first, second) => first.start.compareTo(second.start));
   if (touchingShifts.isEmpty) {
@@ -37,7 +46,7 @@ JoinedShift joinTouchingShifts(Shift shift, Iterable<Shift> existingShifts) {
   final allParts = [shift, ...touchingShifts];
   return JoinedShift(
     shift: shift.copyWith(
-      id: touchingShifts.first.id,
+      id: keepOwnId ? shift.id : touchingShifts.first.id,
       start: allParts.map((part) => part.start).reduce(_earliest),
       end: allParts.map((part) => part.end).reduce(_latest),
     ),

@@ -162,6 +162,7 @@ DraftCheck checkDraft(
   final joined = joinTouchingShifts(
     draftShift,
     context.shiftsOfSamePerson(draftShift),
+    keepOwnId: !draft.isNew,
   );
   final checkedContext = context.withShift(
     joined.shift,

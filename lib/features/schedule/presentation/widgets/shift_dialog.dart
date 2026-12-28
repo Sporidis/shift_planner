@@ -149,14 +149,17 @@ class _ShiftDialogState extends State<ShiftDialog> {
       child: Text(_saveLabel(check)),
     );
 
+    final title = _draft.isNew ? 'New shift' : 'Edit shift';
     return isWide
         ? _WideLayout(
+            title: title,
             form: form,
             review: review,
             footNote: _footNote(check),
             saveButton: saveButton,
           )
         : _FullScreenLayout(
+            title: title,
             form: form,
             review: review,
             footNote: _footNote(check),
@@ -205,12 +208,15 @@ String _footNote(DraftCheck check) {
 /// The form and the day side by side, in a dialog.
 class _WideLayout extends StatelessWidget {
   const new({
+    required this.title,
     required this.form,
     required this.review,
     required this.footNote,
     required this.saveButton,
   });
 
+  /// "New shift" or "Edit shift".
+  final String title;
   final Widget form;
   final Widget review;
   final String footNote;
@@ -227,14 +233,14 @@ class _WideLayout extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Padding(
-              padding: EdgeInsets.fromLTRB(
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
                 AppSpace.s6,
                 AppSpace.s3,
                 AppSpace.s3,
                 AppSpace.s3,
               ),
-              child: _TitleBar(),
+              child: _TitleBar(title),
             ),
             const Divider(height: 1),
             Flexible(
@@ -300,12 +306,15 @@ class _WideLayout extends StatelessWidget {
 /// the top bar, as Material does for full-screen dialogs.
 class _FullScreenLayout extends StatelessWidget {
   const new({
+    required this.title,
     required this.form,
     required this.review,
     required this.footNote,
     required this.saveButton,
   });
 
+  /// "New shift" or "Edit shift".
+  final String title;
   final Widget form;
   final Widget review;
   final String footNote;
@@ -321,7 +330,7 @@ class _FullScreenLayout extends StatelessWidget {
             icon: const Icon(Icons.close),
             onPressed: () => Navigator.maybePop(context),
           ),
-          title: const Text('New shift'),
+          title: Text(title),
           actions: [
             Padding(
               padding: const EdgeInsets.only(right: AppSpace.s3),
@@ -344,9 +353,11 @@ class _FullScreenLayout extends StatelessWidget {
   }
 }
 
-/// "New shift" and a close button.
+/// The dialog's [title] and a close button.
 class _TitleBar extends StatelessWidget {
-  const new();
+  const new(this.title);
+
+  final String title;
 
   @override
   Widget build(BuildContext context) {
@@ -356,7 +367,7 @@ class _TitleBar extends StatelessWidget {
           child: Semantics(
             header: true,
             child: Text(
-              'New shift',
+              title,
               style: Theme.of(context).textTheme.titleMedium,
             ),
           ),

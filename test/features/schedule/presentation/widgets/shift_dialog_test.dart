@@ -202,6 +202,18 @@ void main() {
     expect(outcome.saved, isNull);
   });
 
+  testWidgets('says it edits when it opens an existing shift', (tester) async {
+    final tomsTuesday = sampleContext().shifts.firstWhere(
+      (shift) => shift.id == 's-tom',
+    );
+
+    await openDialog(tester, ShiftDraft.of(tomsTuesday));
+
+    expect(find.text('Edit shift'), findsOneWidget);
+    // Its own older version is no clash: nothing to fix.
+    expect(find.text('No rule problems.'), findsOneWidget);
+  });
+
   testWidgets('goes full screen on a phone', (tester) async {
     tester.view
       ..physicalSize = const Size(390, 844)

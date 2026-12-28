@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shift_planner/core/result.dart';
 import 'package:shift_planner/core/theme/app_constants.dart';
 import 'package:shift_planner/features/employees/domain/entities/person.dart';
+import 'package:shift_planner/features/schedule/domain/entities/shift.dart';
 import 'package:shift_planner/features/schedule/domain/rules/schedule_context.dart';
 import 'package:shift_planner/features/schedule/domain/use_cases/save_shift.dart';
 import 'package:shift_planner/features/schedule/presentation/providers/save_shift_provider.dart';
@@ -23,9 +24,8 @@ import 'package:shift_planner/features/schedule/presentation/widgets/week_timeli
 class SchedulePage extends ConsumerWidget {
   const new({super.key});
 
-  /// Opens the shift dialog for [person] on [day], or for the first person
-  /// when nobody is chosen yet, saves what it gives back, and says how that
-  /// went.
+  /// Opens a new shift for [person] on [day], or for the first person when
+  /// nobody is chosen yet.
   Future<void> _addShift(
     BuildContext context,
     WidgetRef ref, {
@@ -46,21 +46,39 @@ class SchedulePage extends ConsumerWidget {
     }
 
     if (!context.mounted) return;
+    await _openInDialog(context, ref, ShiftDraft.suggested(forPerson, day));
+  }
+
+  /// Opens the shift dialog for [draft], saves what it gives back, and says
+  /// how that went. Shared by adding and editing a shift.
+  Future<void> _openInDialog(
+    BuildContext context,
+    WidgetRef ref,
+    ShiftDraft draft,
+  ) async {
+    // Taken before the first wait: the page may be rebuilt meanwhile, but
+    // the messenger stays.
+    final messenger = ScaffoldMessenger.of(context);
+    final schedule = await ref.read(scheduleContextProvider.future);
+    if (!context.mounted) return;
+
     final joined = await showShiftDialog(
       context,
-      draft: ShiftDraft.suggested(forPerson, day),
+      draft: draft,
       schedule: schedule,
       rules: ref.read(rulesEngineProvider),
     );
     if (joined == null) return;
 
+    // New only for a new shift that joined nothing: an edited or joined
+    // shift keeps an id that is already stored.
     final result = await ref.read(saveShiftProvider)(
-      SaveShiftInput(joined, isNew: !joined.isJoined),
+      SaveShiftInput(joined, isNew: draft.isNew && !joined.isJoined),
     );
     messenger.showSnackBar(
       SnackBar(
         content: Text(switch (result) {
-          Ok() => savedShiftMessage(joined, schedule),
+          Ok() => savedShiftMessage(joined, schedule, wasNew: draft.isNew),
           Err() => "The shift couldn't be saved. Try again.",
         }),
       ),
@@ -94,6 +112,8 @@ class SchedulePage extends ConsumerWidget {
             weekStart: weekStart,
             grid: ref.watch(weekGridProvider),
             onRetry: () => reloadSchedule(ref),
+            onShiftTap: (shift) =>
+                _openInDialog(context, ref, ShiftDraft.of(shift)),
             onAddShift: (person, day) =>
                 _addShift(context, ref, day: day, person: person),
             onNewShift: () => _addShift(context, ref, day: weekStart),
@@ -110,6 +130,7 @@ class _WeekBody extends StatelessWidget {
     required this.weekStart,
     required this.grid,
     required this.onRetry,
+    required this.onShiftTap,
     required this.onAddShift,
     required this.onNewShift,
   });
@@ -117,6 +138,9 @@ class _WeekBody extends StatelessWidget {
   final DateTime weekStart;
   final AsyncValue<WeekGrid> grid;
   final VoidCallback onRetry;
+
+  /// A shift that is tapped: open it to edit it.
+  final void Function(Shift shift) onShiftTap;
 
   /// The + in an empty spot: a shift for that person on that day.
   final void Function(Person person, DateTime day) onAddShift;
@@ -138,8 +162,7 @@ class _WeekBody extends StatelessWidget {
     }
     return WeekTimeline(
       grid: value,
-      // TODO(sporidis): open an existing shift for editing (#19).
-      onShiftTap: (_) {},
+      onShiftTap: onShiftTap,
       onAddShift: onAddShift,
     );
   }

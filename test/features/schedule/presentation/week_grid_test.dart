@@ -11,6 +11,7 @@ import 'package:shift_planner/features/schedule/presentation/providers/selected_
 import 'package:shift_planner/features/schedule/presentation/providers/week_issues_provider.dart';
 import 'package:shift_planner/features/schedule/presentation/week_grid.dart';
 
+import '../../../helpers/sample_week_grid.dart';
 import '../../../helpers/test_container.dart';
 
 /// The seeded week: Monday 7 December 2026.
@@ -116,6 +117,23 @@ void main() {
         wednesday.violations['s-lien-2']?.map((violation) => violation.rule),
         [RuleId.studentWeekday],
       );
+    });
+
+    test("are listed with the whole week's issues", () async {
+      final grid = await gridOf(_seeded);
+
+      expect(
+        grid.issues.map((issue) => issue.message),
+        contains('Lien is a student and normally works weekends only.'),
+      );
+    });
+
+    test('explain those rules in sentences', () async {
+      final lien = rowOf(groupOf(await gridOf(_seeded), 'Gent'), 'lien');
+
+      expect(lien.days[_wednesday].warnings['s-lien-2'], [
+        'Lien is a student and normally works weekends only.',
+      ]);
     });
 
     test('hold the absence of that day', () async {
@@ -234,5 +252,65 @@ void main() {
       () => buildWeekGrid(const ScheduleContext(), const []),
       throwsArgumentError,
     );
+  });
+
+  group('issues', () {
+    test('come with when and who, and their sentence', () {
+      final grid = buildWeekGrid(sampleContext(), const [
+        RuleViolation(
+          rule: RuleId.studentWeekday,
+          severity: Severity.warn,
+          shiftId: 's-lien',
+          personId: 'lien',
+        ),
+      ]);
+
+      final issue = grid.issues.single;
+      expect(issue.context, 'Wed 16 · Lien');
+      expect(
+        issue.message,
+        'Lien is a student and normally works weekends only.',
+      );
+    });
+
+    test('put blocking ones first, then go by day, the whole week last', () {
+      const lienOnWednesday = RuleViolation(
+        rule: RuleId.studentWeekday,
+        severity: Severity.warn,
+        shiftId: 's-lien',
+        personId: 'lien',
+      );
+      const tomOverContract = RuleViolation(
+        rule: RuleId.overContract,
+        severity: Severity.warn,
+        personId: 'tom',
+      );
+      const pieterOnMonday = RuleViolation(
+        rule: RuleId.shiftLength,
+        severity: Severity.warn,
+        shiftId: 's-pieter',
+        personId: 'pieter',
+      );
+      const tomOverlapping = RuleViolation(
+        rule: RuleId.overlap,
+        severity: Severity.block,
+        shiftId: 's-tom',
+        personId: 'tom',
+      );
+
+      final grid = buildWeekGrid(sampleContext(), const [
+        lienOnWednesday,
+        tomOverContract,
+        pieterOnMonday,
+        tomOverlapping,
+      ]);
+
+      expect(grid.issues.map((issue) => issue.violation), [
+        tomOverlapping,
+        pieterOnMonday,
+        lienOnWednesday,
+        tomOverContract,
+      ]);
+    });
   });
 }

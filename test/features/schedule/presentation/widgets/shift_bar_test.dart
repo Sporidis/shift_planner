@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shift_planner/core/theme/app_theme.dart';
 import 'package:shift_planner/core/theme/app_tokens.dart';
 import 'package:shift_planner/core/theme/location_color.dart';
+import 'package:shift_planner/features/schedule/presentation/widgets/flash_highlight.dart';
 import 'package:shift_planner/features/schedule/presentation/widgets/shift_bar.dart';
 
 void main() {
@@ -10,6 +11,7 @@ void main() {
     WidgetTester tester, {
     List<String> warnings = const [],
     VoidCallback? onTap,
+    Key? flashKey,
   }) {
     return tester.pumpWidget(
       MaterialApp(
@@ -26,6 +28,7 @@ void main() {
                 locationName: 'Ghent',
                 warnings: warnings,
                 onTap: onTap,
+                flashKey: flashKey,
               ),
             ),
           ),
@@ -80,6 +83,39 @@ void main() {
 
     expect(borderOf(tester).color, tokens.warn);
     expect(borderOf(tester).width, 1.5);
+  });
+
+  testWidgets('shows a warning icon only when it breaks a rule', (
+    tester,
+  ) async {
+    await pumpBar(tester);
+    expect(find.byIcon(Icons.warning_amber_rounded), findsNothing);
+
+    await pumpBar(tester, warnings: ['Lien is a student.']);
+    expect(find.byIcon(Icons.warning_amber_rounded), findsOneWidget);
+  });
+
+  testWidgets('explains each broken rule on its own line', (tester) async {
+    await pumpBar(
+      tester,
+      warnings: ['Lien is a student.', 'Lien has only 9 h rest.'],
+    );
+
+    expect(
+      find.byTooltip(
+        'Ghent. 07:00-15:30\nLien is a student.\nLien has only 9 h rest.',
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('flashes only when it is pointed out', (tester) async {
+    await pumpBar(tester);
+    expect(find.byType(FlashHighlight), findsNothing);
+
+    await pumpBar(tester, flashKey: const ValueKey(1));
+    expect(find.byType(FlashHighlight), findsOneWidget);
+    await tester.pumpAndSettle();
   });
 
   testWidgets('keeps a quiet border otherwise', (tester) async {

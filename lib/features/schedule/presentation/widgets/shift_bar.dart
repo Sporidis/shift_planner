@@ -3,6 +3,7 @@ import 'package:shift_planner/core/theme/app_constants.dart';
 import 'package:shift_planner/core/theme/app_tokens.dart';
 import 'package:shift_planner/core/theme/location_color.dart';
 import 'package:shift_planner/core/utils/dates.dart';
+import 'package:shift_planner/features/schedule/presentation/widgets/flash_highlight.dart';
 
 class ShiftBar extends StatelessWidget {
   const new({
@@ -13,6 +14,8 @@ class ShiftBar extends StatelessWidget {
     this.warnings = const [],
     this.semanticLabel,
     this.onTap,
+    this.flashKey,
+    this.flashColor,
     super.key,
   });
 
@@ -32,8 +35,27 @@ class ShiftBar extends StatelessWidget {
 
   final VoidCallback? onTap;
 
+  /// Set to point the bar out: it scrolls into view and flashes. A new key
+  /// flashes it again.
+  final Key? flashKey;
+
+  /// The color of that flash.
+  final Color? flashColor;
+
   @override
   Widget build(BuildContext context) {
+    final bar = _buildBar(context);
+    return switch (flashKey) {
+      final flashKey? => FlashHighlight(
+        key: flashKey,
+        color: flashColor,
+        child: bar,
+      ),
+      null => bar,
+    };
+  }
+
+  Widget _buildBar(BuildContext context) {
     final tokens = AppTokens.of(context);
     final chip = tokens.location(color);
     final hasWarning = warnings.isNotEmpty;
@@ -44,12 +66,13 @@ class ShiftBar extends StatelessWidget {
           semanticLabel ??
           [
             '$locationName, ${clockTime(start)} to ${clockTime(end)}',
-            if (hasWarning) 'Warning: ${warnings.join(', ')}',
+            if (hasWarning) 'Warning: ${warnings.join(' ')}',
           ].join('. '),
       button: onTap != null,
       excludeSemantics: true,
       child: Tooltip(
-        message: [locationName, times, ...warnings].join('. '),
+        // Each warning is a sentence of its own: one per line.
+        message: ['$locationName. $times', ...warnings].join('\n'),
         child: Material(
           color: chip.background,
           clipBehavior: Clip.antiAlias,
@@ -68,14 +91,31 @@ class ShiftBar extends StatelessWidget {
                 child: Center(
                   child: FittedBox(
                     fit: BoxFit.scaleDown,
-                    child: Text(
-                      '${shortClockTime(start)}-${shortClockTime(end)}',
-                      maxLines: 1,
-                      style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                        color: chip.foreground,
-                        fontWeight: FontWeight.w600,
-                        fontFeatures: const [FontFeature.tabularFigures()],
-                      ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      spacing: 2,
+                      children: [
+                        // Not only the orange border: color alone is easy
+                        // to miss, and some can't tell it apart.
+                        if (hasWarning)
+                          Icon(
+                            Icons.warning_amber_rounded,
+                            size: 12,
+                            color: tokens.warn,
+                          ),
+                        Text(
+                          '${shortClockTime(start)}-${shortClockTime(end)}',
+                          maxLines: 1,
+                          style: Theme.of(context).textTheme.labelSmall
+                              ?.copyWith(
+                                color: chip.foreground,
+                                fontWeight: FontWeight.w600,
+                                fontFeatures: const [
+                                  FontFeature.tabularFigures(),
+                                ],
+                              ),
+                        ),
+                      ],
                     ),
                   ),
                 ),

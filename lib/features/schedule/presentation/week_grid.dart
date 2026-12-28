@@ -6,6 +6,7 @@ import 'package:shift_planner/features/schedule/domain/entities/absence.dart';
 import 'package:shift_planner/features/schedule/domain/entities/shift.dart';
 import 'package:shift_planner/features/schedule/domain/rules/rule_violation.dart';
 import 'package:shift_planner/features/schedule/domain/rules/schedule_context.dart';
+import 'package:shift_planner/features/schedule/presentation/schedule_labels.dart';
 
 /// Whether a shop has sales staff on a day.
 enum Coverage { covered, gap, closed }
@@ -22,6 +23,7 @@ final class WeekGrid {
     required this.days,
     required this.groups,
     required this.locations,
+    this.issues = const [],
   });
 
   final DateTime weekStart;
@@ -35,9 +37,33 @@ final class WeekGrid {
   /// Every location by id: a shift can be outside its person's home group.
   final Map<String, Location> locations;
 
+  /// Everything wrong in the week, for the header's count and the issues
+  /// panel.
+  final List<GridIssue> issues;
+
   /// No shifts this week: the screen shows EmptyWeek instead.
   bool get isEmpty =>
       groups.every((group) => group.rows.every((row) => row.isEmpty));
+}
+
+/// One problem in the week: what the rules found, and the words that
+/// explain it.
+@immutable
+final class GridIssue {
+  const new({
+    required this.violation,
+    required this.context,
+    required this.message,
+  });
+
+  /// What it is about: a shift, a person or a shop on a day.
+  final RuleViolation violation;
+
+  /// When and who: "Wed 16 · Lien".
+  final String context;
+
+  /// "Lien is a student and normally works weekends only."
+  final String message;
 }
 
 /// One day column's header.
@@ -92,13 +118,23 @@ final class GridRow {
 /// One person on one day.
 @immutable
 final class GridCell {
-  const new({this.shifts = const [], this.violations = const {}, this.absence});
+  const new({
+    this.shifts = const [],
+    this.violations = const {},
+    this.warnings = const {},
+    this.absence,
+  });
 
   final List<Shift> shifts;
 
   /// The rules each shift breaks, by shift id. Only shifts with a problem
   /// are in here.
   final Map<String, List<RuleViolation>> violations;
+
+  /// The same problems as [violations], as sentences to show: "Lien is a
+  /// student and normally works weekends only." Worked out here, where the
+  /// schedule is known, so the timeline only has to show them.
+  final Map<String, List<String>> warnings;
 
   final Absence? absence;
 }
@@ -141,7 +177,39 @@ class _WeekGridBuilder {
       for (final location in _orderedLocations)
         if (_peopleIn(location).isNotEmpty) _groupOf(location),
     ],
+    issues: [
+      for (final violation in _issuesInOrder)
+        GridIssue(
+          violation: violation,
+          context: issueContextLabel(violation, context),
+          message: violationMessage(violation, context),
+        ),
+    ],
   );
+
+  // Issues -------------------------------------------------------------
+
+  /// What to fix first comes first: blocking problems before warnings, and
+  /// within those by day; problems with the whole week last.
+  late final List<RuleViolation> _issuesInOrder = violations.toList()
+    ..sort((first, second) {
+      final bySeverity = first.severity.index.compareTo(second.severity.index);
+      if (bySeverity != 0) return bySeverity;
+      final firstDay = _dayOfIssue(first);
+      final secondDay = _dayOfIssue(second);
+      if (firstDay == null || secondDay == null) {
+        return (firstDay == null ? 1 : 0) - (secondDay == null ? 1 : 0);
+      }
+      return firstDay.compareTo(secondDay);
+    });
+
+  /// The day an issue is on: its shift's start, or its own date.
+  DateTime? _dayOfIssue(RuleViolation violation) =>
+      _shifts
+          .where((shift) => shift.id == violation.shiftId)
+          .firstOrNull
+          ?.start ??
+      violation.date;
 
   // The week -----------------------------------------------------------
 
@@ -236,6 +304,14 @@ class _WeekGridBuilder {
       violations: {
         for (final shift in shifts)
           if (_violationsOf(shift).isNotEmpty) shift.id: _violationsOf(shift),
+      },
+      warnings: {
+        for (final shift in shifts)
+          if (_violationsOf(shift).isNotEmpty)
+            shift.id: [
+              for (final violation in _violationsOf(shift))
+                violationMessage(violation, context),
+            ],
       },
       absence: _absenceOn(person, date),
     );

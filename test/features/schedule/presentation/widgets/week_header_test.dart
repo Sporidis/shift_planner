@@ -8,7 +8,15 @@ void main() {
     WidgetTester tester, {
     VoidCallback? onPrevious,
     VoidCallback? onNext,
+    int? issueCount,
+    VoidCallback? onIssuesPressed,
+    double width = 1200,
   }) {
+    // Wide by default: the header drops words on a phone.
+    tester.view
+      ..physicalSize = Size(width, 800)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
     return tester.pumpWidget(
       MaterialApp(
         theme: buildTheme(AppTheme.light),
@@ -17,6 +25,8 @@ void main() {
             weekStart: DateTime(2026, 12, 14),
             onPrevious: onPrevious ?? () {},
             onNext: onNext ?? () {},
+            issueCount: issueCount,
+            onIssuesPressed: onIssuesPressed,
           ),
         ),
       ),
@@ -44,5 +54,46 @@ void main() {
     await tester.tap(find.byKey(WeekHeader.nextKey));
 
     expect((previous, next), (1, 2));
+  });
+
+  group('issues', () {
+    testWidgets('are counted, with a warning icon', (tester) async {
+      await pumpHeader(tester, issueCount: 3);
+
+      expect(find.text('3 issues'), findsOneWidget);
+      expect(find.byIcon(Icons.warning_amber_rounded), findsOneWidget);
+    });
+
+    testWidgets('say so quietly when there are none', (tester) async {
+      await pumpHeader(tester, issueCount: 0);
+
+      expect(find.text('No issues'), findsOneWidget);
+      expect(find.byIcon(Icons.warning_amber_rounded), findsNothing);
+    });
+
+    testWidgets('are not shown while the week loads', (tester) async {
+      await pumpHeader(tester);
+
+      expect(find.byKey(WeekHeader.issuesKey), findsNothing);
+    });
+
+    testWidgets('fit a phone: only the number, words in the tooltip', (
+      tester,
+    ) async {
+      await pumpHeader(tester, issueCount: 3, width: 360);
+
+      expect(find.text('3'), findsOneWidget);
+      expect(find.byTooltip('3 issues'), findsOneWidget);
+      expect(find.text('Schedule'), findsNothing);
+    });
+
+    testWidgets('report a tap', (tester) async {
+      var taps = 0;
+      await pumpHeader(tester, issueCount: 1, onIssuesPressed: () => taps++);
+
+      await tester.tap(find.byKey(WeekHeader.issuesKey));
+
+      expect(taps, 1);
+    });
   });
 }

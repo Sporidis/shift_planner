@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shift_planner/core/theme/location_color.dart';
 import 'package:shift_planner/features/employees/domain/entities/person.dart';
+import 'package:shift_planner/features/locations/domain/entities/closure.dart';
 import 'package:shift_planner/features/locations/domain/entities/location.dart';
 import 'package:shift_planner/features/schedule/domain/entities/absence.dart';
 import 'package:shift_planner/features/schedule/domain/entities/shift.dart';
@@ -23,7 +24,8 @@ void main() {
 
     // One weekday shift that breaks every shift rule at once: too short,
     // overlapping, too long a day, too little rest, a student on a weekday,
-    // a seller in the bakehouse, and during an absence.
+    // a seller in the bakehouse, during an absence, and on a day the
+    // bakehouse is closed.
     final candidate = shift('candidate', 1, 7, 9);
     final context = ScheduleContext(
       weekStart: DateTime(2026, 12, 14),
@@ -50,6 +52,9 @@ void main() {
         shift('late-before', 0, 18, 23),
         shift('same-time', 1, 8, 12),
         shift('later-that-day', 1, 13, 21),
+      ],
+      closures: [
+        Closure(locationId: 'bakehouse', date: at(1, 0), reason: 'Repairs'),
       ],
       absences: [
         Absence(

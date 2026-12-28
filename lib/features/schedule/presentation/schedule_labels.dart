@@ -28,6 +28,32 @@ String absenceLabel(AbsenceType type) => switch (type) {
   AbsenceType.other => 'Away',
 };
 
+/// How many problems the week has, for the header: "No issues", "1 issue",
+/// "3 issues".
+String issueCountLabel(int count) => switch (count) {
+  0 => 'No issues',
+  1 => '1 issue',
+  _ => '$count issues',
+};
+
+/// Who or where an issue is about, and when, above its sentence in the
+/// issues panel: "Wed 16 · Lien", "Sat 19 · Gent", or "Lien · whole week"
+/// for a problem with the week as a whole.
+String issueContextLabel(RuleViolation violation, ScheduleContext context) {
+  final shift = context.shifts
+      .where((shift) => shift.id == violation.shiftId)
+      .firstOrNull;
+  final personId = violation.personId ?? shift?.personId;
+  final who =
+      context.people[personId]?.firstName ??
+      context.locations[violation.locationId]?.name;
+  final day = shift?.day ?? violation.date;
+
+  return day == null
+      ? [?who, 'whole week'].join(' · ')
+      : [DateFormat('EEE d').format(day), ?who].join(' · ');
+}
+
 /// What is wrong, in a short sentence, e.g. on a shift bar's tooltip.
 /// [violationMessage] says it with names, days and hours.
 String ruleMessage(RuleId rule) => switch (rule) {
@@ -40,6 +66,7 @@ String ruleMessage(RuleId rule) => switch (rule) {
   RuleId.duringAbsence => 'Planned during an absence.',
   RuleId.overContract => 'More hours than in the contract.',
   RuleId.noSellerCoverage => 'No sales staff in this shop.',
+  RuleId.closedLocation => 'The location is closed that day.',
 };
 
 /// What is wrong, saying who, when, where and how much, so the manager can
@@ -82,6 +109,10 @@ String violationMessage(RuleViolation violation, ScheduleContext context) {
       person.jobFunction,
     ),
     (RuleId.noSellerCoverage, _) => _coverageMessage(violation, context),
+    (RuleId.closedLocation, _) when checkedShift != null => _closedMessage(
+      checkedShift,
+      context,
+    ),
     _ => null,
   };
 
@@ -144,6 +175,18 @@ String _functionMessage(String name, JobFunction job) => switch (job) {
   JobFunction.seller =>
     '$name works in sales. Sales staff normally work in a shop.',
 };
+
+/// "Gent is closed on Monday 14.", or with the closure's reason: "Gent is
+/// closed on Friday 25: Christmas."
+String? _closedMessage(Shift shift, ScheduleContext context) {
+  final location = context.locations[shift.locationId];
+  if (location == null) return null;
+  final closedOn = '${location.name} is closed on ${_day(shift.day)}';
+  return switch (context.closureOn(location.id, shift.day)) {
+    final closure? => '$closedOn: ${closure.reason}.',
+    null => '$closedOn.',
+  };
+}
 
 String? _coverageMessage(RuleViolation violation, ScheduleContext context) {
   final location = context.locations[violation.locationId];

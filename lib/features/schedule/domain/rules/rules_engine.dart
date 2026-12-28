@@ -1,5 +1,6 @@
 import 'package:shift_planner/features/schedule/domain/entities/shift.dart';
 import 'package:shift_planner/features/schedule/domain/rules/absence_rule.dart';
+import 'package:shift_planner/features/schedule/domain/rules/closed_location_rule.dart';
 import 'package:shift_planner/features/schedule/domain/rules/function_mismatch_rule.dart';
 import 'package:shift_planner/features/schedule/domain/rules/over_contract_rule.dart';
 import 'package:shift_planner/features/schedule/domain/rules/rest_time_rule.dart';
@@ -27,6 +28,7 @@ final class RulesEngine {
         StudentWeekdayRule(),
         FunctionMismatchRule(),
         AbsenceRule(),
+        ClosedLocationRule(),
       ],
       weekRules = const [OverContractRule(), SellerCoverageRule()];
 

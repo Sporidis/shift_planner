@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shift_planner/core/theme/location_color.dart';
 import 'package:shift_planner/features/employees/domain/entities/person.dart';
+import 'package:shift_planner/features/locations/domain/entities/closure.dart';
 import 'package:shift_planner/features/locations/domain/entities/location.dart';
 import 'package:shift_planner/features/schedule/domain/entities/absence.dart';
 import 'package:shift_planner/features/schedule/domain/entities/joined_shift.dart';
@@ -21,6 +22,12 @@ void main() {
     });
   });
 
+  test('counts the issues of a week', () {
+    expect(issueCountLabel(0), 'No issues');
+    expect(issueCountLabel(1), '1 issue');
+    expect(issueCountLabel(3), '3 issues');
+  });
+
   test('names both jobs', () {
     expect(jobLabel(JobFunction.seller), 'Sales');
     expect(jobLabel(JobFunction.baker), 'Baker');
@@ -39,6 +46,68 @@ void main() {
     expect(messages, everyElement(endsWith('.')));
     // No two rules may read the same: the user could not tell them apart.
     expect(messages.toSet(), hasLength(RuleId.values.length));
+  });
+
+  group('issueContextLabel', () {
+    const tom = Person(
+      id: 'tom',
+      firstName: 'Tom',
+      lastName: 'Peeters',
+      jobFunction: JobFunction.seller,
+      homeLocationId: 'gent',
+      contractHours: 38,
+    );
+    final context = ScheduleContext(
+      locations: const {
+        'gent': Location(
+          id: 'gent',
+          name: 'Gent',
+          type: LocationType.shop,
+          color: LocationColor.blue,
+        ),
+      },
+      people: const {'tom': tom},
+      shifts: [
+        Shift(
+          id: 's-tom',
+          personId: 'tom',
+          locationId: 'gent',
+          start: DateTime(2026, 12, 16, 7),
+          end: DateTime(2026, 12, 16, 15),
+        ),
+      ],
+    );
+
+    test("names the shift's day and person", () {
+      const violation = RuleViolation(
+        rule: RuleId.restTime,
+        severity: Severity.warn,
+        shiftId: 's-tom',
+      );
+
+      expect(issueContextLabel(violation, context), 'Wed 16 · Tom');
+    });
+
+    test('names the day and shop of a coverage gap', () {
+      final violation = RuleViolation(
+        rule: RuleId.noSellerCoverage,
+        severity: Severity.warn,
+        locationId: 'gent',
+        date: DateTime(2026, 12, 19),
+      );
+
+      expect(issueContextLabel(violation, context), 'Sat 19 · Gent');
+    });
+
+    test('says when it is about the whole week', () {
+      const violation = RuleViolation(
+        rule: RuleId.overContract,
+        severity: Severity.warn,
+        personId: 'tom',
+      );
+
+      expect(issueContextLabel(violation, context), 'Tom · whole week');
+    });
   });
 
   group('violationMessage', () {
@@ -100,6 +169,33 @@ void main() {
       ),
       inContext ?? context,
     );
+
+    test('says which location is closed on which day', () {
+      expect(
+        messageFor(RuleId.closedLocation),
+        'Gent is closed on Tuesday 15.',
+      );
+    });
+
+    test('gives the reason of a closure', () {
+      final closedForStocktaking = ScheduleContext(
+        locations: context.locations,
+        people: context.people,
+        shifts: context.shifts,
+        closures: [
+          Closure(
+            locationId: 'gent',
+            date: DateTime(2026, 12, 15),
+            reason: 'Stocktaking',
+          ),
+        ],
+      );
+
+      expect(
+        messageFor(RuleId.closedLocation, inContext: closedForStocktaking),
+        'Gent is closed on Tuesday 15: Stocktaking.',
+      );
+    });
 
     test('names the overlapping shift: day, times and location', () {
       expect(

@@ -57,6 +57,8 @@ class DayCell extends StatelessWidget {
           final width = constraints.maxWidth;
 
           return Stack(
+            // Not clipped: a bar that is pointed out glows past its edges.
+            clipBehavior: Clip.none,
             children: [
               Positioned.fill(
                 child: CustomPaint(painter: HourLines(scheme.outlineVariant)),

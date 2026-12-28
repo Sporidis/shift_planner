@@ -1,0 +1,208 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shift_planner/core/theme/app_theme.dart';
+import 'package:shift_planner/core/theme/location_color.dart';
+import 'package:shift_planner/features/employees/domain/entities/person.dart';
+import 'package:shift_planner/features/employees/domain/use_cases/save_employee.dart';
+import 'package:shift_planner/features/employees/presentation/employees_page.dart';
+import 'package:shift_planner/features/employees/presentation/providers/people_providers.dart';
+import 'package:shift_planner/features/employees/presentation/providers/save_employee_provider.dart';
+import 'package:shift_planner/features/employees/presentation/widgets/employee_dialog.dart';
+import 'package:shift_planner/features/locations/domain/entities/location.dart';
+import 'package:shift_planner/features/locations/presentation/providers/location_providers.dart';
+import 'package:shift_planner/features/schedule/presentation/providers/week_grid_provider.dart';
+import 'package:shift_planner/features/schedule/presentation/widgets/person_badge.dart';
+
+import '../../../helpers/recording_location_repository.dart';
+import '../../../helpers/recording_person_repository.dart';
+import '../../../helpers/sample_week_grid.dart';
+
+Person _person(
+  String id,
+  String firstName,
+  String homeLocationId, {
+  bool isStudent = false,
+  double contractHours = 24,
+}) => Person(
+  id: id,
+  firstName: firstName,
+  lastName: 'Peeters',
+  jobFunction: JobFunction.seller,
+  contractHours: contractHours,
+  homeLocationId: homeLocationId,
+  isStudent: isStudent,
+);
+
+/// Tom leads Gent, Lien is a student there, Pieter bakes on a small
+/// contract, and An left. Their ids match the sample week's shifts: Tom
+/// and Pieter 8 hours, Lien 4.
+final List<Person> _staff = [
+  _person('tom', 'Tom', 'gent'),
+  _person('lien', 'Lien', 'gent', isStudent: true),
+  _person('pieter', 'Pieter', 'bakehouse', contractHours: 6),
+  _person('an', 'An', 'gent').archive(DateTime(2026, 12)),
+];
+
+const _locations = [
+  Location(
+    id: 'gent',
+    name: 'Gent',
+    type: LocationType.shop,
+    color: LocationColor.blue,
+    personInChargeId: 'tom',
+  ),
+  Location(
+    id: 'bakehouse',
+    name: 'Bakehouse',
+    type: LocationType.bakehouse,
+    color: LocationColor.amber,
+  ),
+];
+
+void main() {
+  late RecordingPersonRepository people;
+
+  Future<void> pumpPage(WidgetTester tester, {List<Person>? staff}) async {
+    tester.view
+      ..physicalSize = const Size(1200, 1000)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    people = RecordingPersonRepository();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          allPeopleProvider.overrideWith(
+            (ref) => Stream.value(staff ?? _staff),
+          ),
+          locationsProvider.overrideWith((ref) => Stream.value(_locations)),
+          weekGridProvider.overrideWith((ref) async => sampleWeekGrid()),
+          saveEmployeeProvider.overrideWithValue(
+            SaveEmployee(
+              people: people,
+              locations: RecordingLocationRepository(),
+              newId: () => 'new-id',
+            ),
+          ),
+        ],
+        child: MaterialApp(
+          theme: buildTheme(AppTheme.light),
+          home: const Scaffold(body: EmployeesPage()),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('lists the people by home location', (tester) async {
+    await pumpPage(tester);
+
+    expect(find.text('Gent'), findsOneWidget);
+    expect(find.text('Bakehouse'), findsOneWidget);
+    expect(find.text('Tom Peeters'), findsOneWidget);
+    expect(find.text('Pieter Peeters'), findsOneWidget);
+  });
+
+  testWidgets('marks the lead and the student', (tester) async {
+    await pumpPage(tester);
+
+    Finder badgesOf(String personId) => find.descendant(
+      of: find.byKey(ValueKey('employee-$personId')),
+      matching: find.byType(PersonBadge),
+    );
+
+    expect(badgesOf('tom'), findsOneWidget);
+    expect(badgesOf('lien'), findsOneWidget);
+    expect(badgesOf('pieter'), findsNothing);
+  });
+
+  testWidgets('puts the lead first in their group', (tester) async {
+    await pumpPage(tester);
+
+    // Lien comes before Tom by name, but Tom leads Gent.
+    expect(
+      tester.getTopLeft(find.byKey(const ValueKey('employee-tom'))).dy,
+      lessThan(
+        tester.getTopLeft(find.byKey(const ValueKey('employee-lien'))).dy,
+      ),
+    );
+  });
+
+  testWidgets('shows the contract and the hours planned this week', (
+    tester,
+  ) async {
+    await pumpPage(tester);
+
+    expect(find.text('24 h / week'), findsNWidgets(2));
+    expect(find.text('8 / 24 h'), findsOneWidget);
+    expect(find.textContaining('Scheduled in week'), findsOneWidget);
+  });
+
+  testWidgets('makes hours over the contract stand out', (tester) async {
+    await pumpPage(tester);
+
+    // Pieter: 8 hours planned on a 6-hour contract.
+    final overContract = tester.widget<Text>(find.text('8 / 6 h'));
+    expect(overContract.style?.fontWeight, FontWeight.w600);
+  });
+
+  testWidgets('says how to edit someone', (tester) async {
+    await pumpPage(tester);
+
+    expect(find.text('Click a name to edit that person.'), findsOneWidget);
+  });
+
+  testWidgets('leaves out who was archived', (tester) async {
+    await pumpPage(tester);
+
+    expect(find.text('An Peeters'), findsNothing);
+  });
+
+  testWidgets('offers to add someone when nobody works here', (tester) async {
+    await pumpPage(tester, staff: const []);
+
+    expect(find.text('No employees yet'), findsOneWidget);
+    expect(find.text('Add an employee'), findsOneWidget);
+  });
+
+  testWidgets('adds a new employee, and says so', (tester) async {
+    await pumpPage(tester);
+
+    await tester.tap(find.byKey(EmployeesPage.newEmployeeKey));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.widgetWithText(TextField, 'First name'),
+      'Sofie',
+    );
+    await tester.enterText(find.widgetWithText(TextField, 'Last name'), 'Maes');
+    // The dialog's Sales, not the job column of the table behind it.
+    await tester.tap(
+      find.descendant(
+        of: find.byType(EmployeeDialog),
+        matching: find.text('Sales'),
+      ),
+    );
+    await tester.enterText(find.widgetWithText(TextField, 'Contract'), '24');
+    await tester.tap(find.byKey(EmployeeDialog.saveButtonKey));
+    await tester.pumpAndSettle();
+
+    expect(people.saved.single.id, 'new-id');
+    expect(people.saved.single.homeLocationId, 'gent');
+    expect(find.text('Added Sofie Maes.'), findsOneWidget);
+  });
+
+  testWidgets('opens someone to edit them', (tester) async {
+    await pumpPage(tester);
+
+    await tester.tap(find.text('Tom Peeters'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Edit employee'), findsOneWidget);
+    // Tom leads Gent: the box is ticked.
+    expect(
+      tester.widget<CheckboxListTile>(find.byKey(EmployeeDialog.leadKey)).value,
+      isTrue,
+    );
+  });
+}

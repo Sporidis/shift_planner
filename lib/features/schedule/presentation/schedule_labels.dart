@@ -28,6 +28,14 @@ String absenceLabel(AbsenceType type) => switch (type) {
   AbsenceType.other => 'Away',
 };
 
+/// How many problems the week has, for the header: "No issues", "1 issue",
+/// "3 issues".
+String issueCountLabel(int count) => switch (count) {
+  0 => 'No issues',
+  1 => '1 issue',
+  _ => '$count issues',
+};
+
 /// What is wrong, in a short sentence, e.g. on a shift bar's tooltip.
 /// [violationMessage] says it with names, days and hours.
 String ruleMessage(RuleId rule) => switch (rule) {

@@ -157,6 +157,7 @@ class SchedulePage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final weekStart = ref.watch(selectedWeekProvider);
     final week = ref.read(selectedWeekProvider.notifier);
+    final grid = ref.watch(weekGridProvider);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -165,11 +166,12 @@ class SchedulePage extends ConsumerWidget {
           weekStart: weekStart,
           onPrevious: week.previous,
           onNext: week.next,
+          issueCount: grid.value?.issues.length,
         ),
         Expanded(
           child: _WeekBody(
             weekStart: weekStart,
-            grid: ref.watch(weekGridProvider),
+            grid: grid,
             onRetry: () => reloadSchedule(ref),
             onShiftTap: (shift) =>
                 _openInDialog(context, ref, ShiftDraft.of(shift)),

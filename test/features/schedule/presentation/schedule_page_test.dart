@@ -72,6 +72,14 @@ void main() {
     expect(find.byType(EmptyWeek), findsNothing);
   });
 
+  testWidgets('counts the issues of the week in the header', (tester) async {
+    await pumpPage(tester, sampleWeekGrid);
+    await tester.pumpAndSettle();
+
+    // The sample week has one: Lien, a student, works on a weekday.
+    expect(find.text('1 issue'), findsOneWidget);
+  });
+
   testWidgets('shows the empty state for a week without shifts', (
     tester,
   ) async {

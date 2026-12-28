@@ -118,6 +118,15 @@ void main() {
       );
     });
 
+    test("are listed with the whole week's issues", () async {
+      final grid = await gridOf(_seeded);
+
+      expect(
+        grid.issues.map((issue) => issue.message),
+        contains('Lien is a student and normally works weekends only.'),
+      );
+    });
+
     test('explain those rules in sentences', () async {
       final lien = rowOf(groupOf(await gridOf(_seeded), 'Gent'), 'lien');
 

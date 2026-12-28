@@ -21,6 +21,12 @@ void main() {
     });
   });
 
+  test('counts the issues of a week', () {
+    expect(issueCountLabel(0), 'No issues');
+    expect(issueCountLabel(1), '1 issue');
+    expect(issueCountLabel(3), '3 issues');
+  });
+
   test('names both jobs', () {
     expect(jobLabel(JobFunction.seller), 'Sales');
     expect(jobLabel(JobFunction.baker), 'Baker');

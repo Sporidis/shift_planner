@@ -23,6 +23,7 @@ final class WeekGrid {
     required this.days,
     required this.groups,
     required this.locations,
+    this.issues = const [],
   });
 
   final DateTime weekStart;
@@ -36,9 +37,26 @@ final class WeekGrid {
   /// Every location by id: a shift can be outside its person's home group.
   final Map<String, Location> locations;
 
+  /// Everything wrong in the week, for the header's count and the issues
+  /// panel.
+  final List<GridIssue> issues;
+
   /// No shifts this week: the screen shows EmptyWeek instead.
   bool get isEmpty =>
       groups.every((group) => group.rows.every((row) => row.isEmpty));
+}
+
+/// One problem in the week: what the rules found, and the sentence that
+/// explains it.
+@immutable
+final class GridIssue {
+  const new({required this.violation, required this.message});
+
+  /// What it is about: a shift, a person or a shop on a day.
+  final RuleViolation violation;
+
+  /// "Lien is a student and normally works weekends only."
+  final String message;
 }
 
 /// One day column's header.
@@ -151,6 +169,13 @@ class _WeekGridBuilder {
     groups: [
       for (final location in _orderedLocations)
         if (_peopleIn(location).isNotEmpty) _groupOf(location),
+    ],
+    issues: [
+      for (final violation in violations)
+        GridIssue(
+          violation: violation,
+          message: violationMessage(violation, context),
+        ),
     ],
   );
 

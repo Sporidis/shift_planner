@@ -4,7 +4,6 @@ import 'package:shift_planner/core/theme/app_theme.dart';
 import 'package:shift_planner/features/employees/domain/entities/person.dart';
 import 'package:shift_planner/features/schedule/domain/entities/absence.dart';
 import 'package:shift_planner/features/schedule/domain/entities/shift.dart';
-import 'package:shift_planner/features/schedule/domain/rules/rule_violation.dart';
 import 'package:shift_planner/features/schedule/presentation/schedule_labels.dart';
 import 'package:shift_planner/features/schedule/presentation/widgets/day_header.dart';
 import 'package:shift_planner/features/schedule/presentation/widgets/location_group_header.dart';
@@ -90,7 +89,7 @@ void main() {
     await pumpTimeline(tester);
 
     expect(tester.widget<ShiftBar>(barAt(14)).warnings, [
-      ruleMessage(RuleId.studentWeekday),
+      'Lien is a student and normally works weekends only.',
     ]);
     expect(tester.widget<ShiftBar>(barAt(7)).warnings, isEmpty);
   });

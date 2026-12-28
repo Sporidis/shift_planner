@@ -118,6 +118,14 @@ void main() {
       );
     });
 
+    test('explain those rules in sentences', () async {
+      final lien = rowOf(groupOf(await gridOf(_seeded), 'Gent'), 'lien');
+
+      expect(lien.days[_wednesday].warnings['s-lien-2'], [
+        'Lien is a student and normally works weekends only.',
+      ]);
+    });
+
     test('hold the absence of that day', () async {
       final eva = rowOf(groupOf(await gridOf(_seeded), 'Melle'), 'eva');
 

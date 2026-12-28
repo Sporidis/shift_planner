@@ -6,7 +6,6 @@ import 'package:shift_planner/core/theme/app_constants.dart';
 import 'package:shift_planner/core/theme/app_tokens.dart';
 import 'package:shift_planner/features/employees/domain/entities/person.dart';
 import 'package:shift_planner/features/schedule/domain/entities/shift.dart';
-import 'package:shift_planner/features/schedule/domain/rules/rule_violation.dart';
 import 'package:shift_planner/features/schedule/presentation/schedule_labels.dart';
 import 'package:shift_planner/features/schedule/presentation/week_grid.dart';
 import 'package:shift_planner/features/schedule/presentation/widgets/day_cell.dart';
@@ -173,11 +172,7 @@ class _PersonRow extends StatelessWidget {
       end: shift.end,
       color: location.color,
       locationName: location.name,
-      warnings: [
-        for (final violation
-            in cell.violations[shift.id] ?? const <RuleViolation>[])
-          ruleMessage(violation.rule),
-      ],
+      warnings: cell.warnings[shift.id] ?? const [],
       onTap: onShiftTap == null ? null : () => onShiftTap(shift),
     );
   }

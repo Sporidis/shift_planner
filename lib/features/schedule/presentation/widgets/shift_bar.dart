@@ -44,12 +44,13 @@ class ShiftBar extends StatelessWidget {
           semanticLabel ??
           [
             '$locationName, ${clockTime(start)} to ${clockTime(end)}',
-            if (hasWarning) 'Warning: ${warnings.join(', ')}',
+            if (hasWarning) 'Warning: ${warnings.join(' ')}',
           ].join('. '),
       button: onTap != null,
       excludeSemantics: true,
       child: Tooltip(
-        message: [locationName, times, ...warnings].join('. '),
+        // Each warning is a sentence of its own: one per line.
+        message: ['$locationName. $times', ...warnings].join('\n'),
         child: Material(
           color: chip.background,
           clipBehavior: Clip.antiAlias,
@@ -68,14 +69,31 @@ class ShiftBar extends StatelessWidget {
                 child: Center(
                   child: FittedBox(
                     fit: BoxFit.scaleDown,
-                    child: Text(
-                      '${shortClockTime(start)}-${shortClockTime(end)}',
-                      maxLines: 1,
-                      style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                        color: chip.foreground,
-                        fontWeight: FontWeight.w600,
-                        fontFeatures: const [FontFeature.tabularFigures()],
-                      ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      spacing: 2,
+                      children: [
+                        // Not only the orange border: color alone is easy
+                        // to miss, and some can't tell it apart.
+                        if (hasWarning)
+                          Icon(
+                            Icons.warning_amber_rounded,
+                            size: 12,
+                            color: tokens.warn,
+                          ),
+                        Text(
+                          '${shortClockTime(start)}-${shortClockTime(end)}',
+                          maxLines: 1,
+                          style: Theme.of(context).textTheme.labelSmall
+                              ?.copyWith(
+                                color: chip.foreground,
+                                fontWeight: FontWeight.w600,
+                                fontFeatures: const [
+                                  FontFeature.tabularFigures(),
+                                ],
+                              ),
+                        ),
+                      ],
                     ),
                   ),
                 ),

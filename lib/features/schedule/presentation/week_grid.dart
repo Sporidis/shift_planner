@@ -6,6 +6,7 @@ import 'package:shift_planner/features/schedule/domain/entities/absence.dart';
 import 'package:shift_planner/features/schedule/domain/entities/shift.dart';
 import 'package:shift_planner/features/schedule/domain/rules/rule_violation.dart';
 import 'package:shift_planner/features/schedule/domain/rules/schedule_context.dart';
+import 'package:shift_planner/features/schedule/presentation/schedule_labels.dart';
 
 /// Whether a shop has sales staff on a day.
 enum Coverage { covered, gap, closed }
@@ -92,13 +93,23 @@ final class GridRow {
 /// One person on one day.
 @immutable
 final class GridCell {
-  const new({this.shifts = const [], this.violations = const {}, this.absence});
+  const new({
+    this.shifts = const [],
+    this.violations = const {},
+    this.warnings = const {},
+    this.absence,
+  });
 
   final List<Shift> shifts;
 
   /// The rules each shift breaks, by shift id. Only shifts with a problem
   /// are in here.
   final Map<String, List<RuleViolation>> violations;
+
+  /// The same problems as [violations], as sentences to show: "Lien is a
+  /// student and normally works weekends only." Worked out here, where the
+  /// schedule is known, so the timeline only has to show them.
+  final Map<String, List<String>> warnings;
 
   final Absence? absence;
 }
@@ -236,6 +247,14 @@ class _WeekGridBuilder {
       violations: {
         for (final shift in shifts)
           if (_violationsOf(shift).isNotEmpty) shift.id: _violationsOf(shift),
+      },
+      warnings: {
+        for (final shift in shifts)
+          if (_violationsOf(shift).isNotEmpty)
+            shift.id: [
+              for (final violation in _violationsOf(shift))
+                violationMessage(violation, context),
+            ],
       },
       absence: _absenceOn(person, date),
     );

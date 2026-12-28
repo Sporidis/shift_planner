@@ -82,6 +82,30 @@ void main() {
     expect(borderOf(tester).width, 1.5);
   });
 
+  testWidgets('shows a warning icon only when it breaks a rule', (
+    tester,
+  ) async {
+    await pumpBar(tester);
+    expect(find.byIcon(Icons.warning_amber_rounded), findsNothing);
+
+    await pumpBar(tester, warnings: ['Lien is a student.']);
+    expect(find.byIcon(Icons.warning_amber_rounded), findsOneWidget);
+  });
+
+  testWidgets('explains each broken rule on its own line', (tester) async {
+    await pumpBar(
+      tester,
+      warnings: ['Lien is a student.', 'Lien has only 9 h rest.'],
+    );
+
+    expect(
+      find.byTooltip(
+        'Ghent. 07:00-15:30\nLien is a student.\nLien has only 9 h rest.',
+      ),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('keeps a quiet border otherwise', (tester) async {
     await pumpBar(tester);
     final tokens = AppTokens.of(tester.element(find.byType(ShiftBar)));

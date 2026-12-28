@@ -8,6 +8,7 @@ import 'package:shift_planner/app/routes.dart';
 import 'package:shift_planner/features/auth/presentation/login_page.dart';
 import 'package:shift_planner/features/auth/presentation/providers/auth_provider.dart';
 import 'package:shift_planner/features/auth/presentation/widgets/sign_out_button.dart';
+import 'package:shift_planner/features/employees/presentation/employees_page.dart';
 import 'package:shift_planner/features/schedule/presentation/schedule_page.dart';
 
 import '../helpers/app_test_overrides.dart';
@@ -39,7 +40,7 @@ void main() {
     await pumpApp(tester);
 
     for (final (path, page) in [
-      (Routes.employees, find.text('Employees Page')),
+      (Routes.employees, find.byType(EmployeesPage)),
       (Routes.locations, find.text('Locations Page')),
       (Routes.schedule, find.byType(SchedulePage)),
     ]) {

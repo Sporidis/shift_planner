@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shift_planner/app/app.dart';
 import 'package:shift_planner/features/auth/presentation/providers/auth_provider.dart';
+import 'package:shift_planner/features/employees/presentation/employees_page.dart';
 
 import '../helpers/app_test_overrides.dart';
 
@@ -50,7 +51,7 @@ void main() {
 
       await tester.tap(find.text('Employees'));
       await tester.pumpAndSettle();
-      expect(find.text('Employees Page'), findsOneWidget);
+      expect(find.byType(EmployeesPage), findsOneWidget);
 
       await tester.tap(find.text('Locations'));
       await tester.pumpAndSettle();

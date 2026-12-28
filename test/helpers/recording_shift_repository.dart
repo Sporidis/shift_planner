@@ -9,10 +9,7 @@ import 'package:shift_planner/features/schedule/domain/repositories/shift_reposi
 /// checking what it was told is enough; whether Drift really stores it is
 /// the repository's own test.
 class RecordingShiftRepository implements ShiftRepository {
-  new({
-    this.saveResult = const Ok(null),
-    this.deleteResult = const Ok(null),
-  });
+  new({this.saveResult = const Ok(null), this.deleteResult = const Ok(null)});
 
   final Result<void> saveResult;
   final Result<void> deleteResult;

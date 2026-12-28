@@ -110,9 +110,9 @@ void main() {
       );
       // The page starts at this week; the test needs the sample week, or
       // what it checks would depend on today's date.
-      ProviderScope.containerOf(
-        tester.element(find.byType(SchedulePage)),
-      ).read(selectedWeekProvider.notifier).show(sampleMonday);
+      ProviderScope.containerOf(tester.element(find.byType(SchedulePage)))
+          .read(selectedWeekProvider.notifier)
+          .show(sampleMonday);
     }
 
     Future<void> openDialog(WidgetTester tester) async {

@@ -46,14 +46,21 @@ final class WeekGrid {
       groups.every((group) => group.rows.every((row) => row.isEmpty));
 }
 
-/// One problem in the week: what the rules found, and the sentence that
-/// explains it.
+/// One problem in the week: what the rules found, and the words that
+/// explain it.
 @immutable
 final class GridIssue {
-  const new({required this.violation, required this.message});
+  const new({
+    required this.violation,
+    required this.context,
+    required this.message,
+  });
 
   /// What it is about: a shift, a person or a shop on a day.
   final RuleViolation violation;
+
+  /// When and who: "Wed 16 · Lien".
+  final String context;
 
   /// "Lien is a student and normally works weekends only."
   final String message;
@@ -171,13 +178,38 @@ class _WeekGridBuilder {
         if (_peopleIn(location).isNotEmpty) _groupOf(location),
     ],
     issues: [
-      for (final violation in violations)
+      for (final violation in _issuesInOrder)
         GridIssue(
           violation: violation,
+          context: issueContextLabel(violation, context),
           message: violationMessage(violation, context),
         ),
     ],
   );
+
+  // Issues -------------------------------------------------------------
+
+  /// What to fix first comes first: blocking problems before warnings, and
+  /// within those by day; problems with the whole week last.
+  late final List<RuleViolation> _issuesInOrder = violations.toList()
+    ..sort((first, second) {
+      final bySeverity = first.severity.index.compareTo(second.severity.index);
+      if (bySeverity != 0) return bySeverity;
+      final firstDay = _dayOfIssue(first);
+      final secondDay = _dayOfIssue(second);
+      if (firstDay == null || secondDay == null) {
+        return (firstDay == null ? 1 : 0) - (secondDay == null ? 1 : 0);
+      }
+      return firstDay.compareTo(secondDay);
+    });
+
+  /// The day an issue is on: its shift's start, or its own date.
+  DateTime? _dayOfIssue(RuleViolation violation) =>
+      _shifts
+          .where((shift) => shift.id == violation.shiftId)
+          .firstOrNull
+          ?.start ??
+      violation.date;
 
   // The week -----------------------------------------------------------
 

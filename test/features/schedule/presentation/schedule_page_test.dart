@@ -5,6 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shift_planner/core/theme/app_theme.dart';
+import 'package:shift_planner/features/schedule/domain/rules/rule_violation.dart';
+import 'package:shift_planner/features/schedule/domain/rules/schedule_context.dart';
 import 'package:shift_planner/features/schedule/domain/use_cases/delete_shift.dart';
 import 'package:shift_planner/features/schedule/domain/use_cases/save_shift.dart';
 import 'package:shift_planner/features/schedule/presentation/providers/delete_shift_provider.dart';
@@ -15,6 +17,7 @@ import 'package:shift_planner/features/schedule/presentation/providers/week_grid
 import 'package:shift_planner/features/schedule/presentation/schedule_page.dart';
 import 'package:shift_planner/features/schedule/presentation/week_grid.dart';
 import 'package:shift_planner/features/schedule/presentation/widgets/empty_week.dart';
+import 'package:shift_planner/features/schedule/presentation/widgets/issues_panel.dart';
 import 'package:shift_planner/features/schedule/presentation/widgets/shift_bar.dart';
 import 'package:shift_planner/features/schedule/presentation/widgets/shift_dialog.dart';
 import 'package:shift_planner/features/schedule/presentation/widgets/week_header.dart';
@@ -30,9 +33,10 @@ void main() {
     WidgetTester tester,
     FutureOr<WeekGrid> Function() loadGrid, {
     List<Override> extraOverrides = const [],
+    double width = 1200,
   }) {
     tester.view
-      ..physicalSize = const Size(1200, 1000)
+      ..physicalSize = Size(width, 1000)
       ..devicePixelRatio = 1;
     addTearDown(tester.view.reset);
 
@@ -78,6 +82,68 @@ void main() {
 
     // The sample week has one: Lien, a student, works on a weekday.
     expect(find.text('1 issue'), findsOneWidget);
+  });
+
+  group('the issues', () {
+    const lienOnWednesday =
+        'Lien is a student and normally works weekends only.';
+
+    testWidgets('are listed beside the week', (tester) async {
+      await pumpPage(tester, sampleWeekGrid);
+      await tester.pumpAndSettle();
+
+      expect(find.byType(IssuesPanel), findsOneWidget);
+      expect(find.text(lienOnWednesday), findsOneWidget);
+    });
+
+    testWidgets('close and open again from the header', (tester) async {
+      await pumpPage(tester, sampleWeekGrid);
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(WeekHeader.issuesKey));
+      await tester.pump();
+      expect(find.byType(IssuesPanel), findsNothing);
+
+      await tester.tap(find.byKey(WeekHeader.issuesKey));
+      await tester.pump();
+      expect(find.byType(IssuesPanel), findsOneWidget);
+    });
+
+    testWidgets('are not beside an empty week', (tester) async {
+      await pumpPage(tester, emptyWeekGrid);
+      await tester.pumpAndSettle();
+
+      expect(find.byType(IssuesPanel), findsNothing);
+    });
+
+    testWidgets('open in a bottom sheet on a phone', (tester) async {
+      // An empty week with one gap: the timeline isn't made for phones
+      // yet (#46), this test is about the sheet.
+      WeekGrid emptyWeekWithAGap() => buildWeekGrid(
+        ScheduleContext(
+          weekStart: sampleMonday,
+          locations: sampleContext().locations,
+          people: sampleContext().people,
+        ),
+        [
+          RuleViolation(
+            rule: RuleId.noSellerCoverage,
+            severity: Severity.warn,
+            locationId: 'gent',
+            date: sampleMonday.add(const Duration(days: 5)),
+          ),
+        ],
+      );
+      await pumpPage(tester, emptyWeekWithAGap, width: 400);
+      await tester.pumpAndSettle();
+      expect(find.byType(IssuesPanel), findsNothing);
+
+      await tester.tap(find.byKey(WeekHeader.issuesKey));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(BottomSheet), findsOneWidget);
+      expect(find.text('Sat 19 · Gent'), findsOneWidget);
+    });
   });
 
   testWidgets('shows the empty state for a week without shifts', (

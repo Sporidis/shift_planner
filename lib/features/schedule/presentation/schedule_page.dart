@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shift_planner/core/result.dart';
@@ -17,23 +19,30 @@ import 'package:shift_planner/features/schedule/presentation/schedule_labels.dar
 import 'package:shift_planner/features/schedule/presentation/shift_draft.dart';
 import 'package:shift_planner/features/schedule/presentation/week_grid.dart';
 import 'package:shift_planner/features/schedule/presentation/widgets/empty_week.dart';
+import 'package:shift_planner/features/schedule/presentation/widgets/issues_panel.dart';
 import 'package:shift_planner/features/schedule/presentation/widgets/shift_dialog.dart';
 import 'package:shift_planner/features/schedule/presentation/widgets/week_header.dart';
 import 'package:shift_planner/features/schedule/presentation/widgets/week_timeline.dart';
 
 /// The manager's week: the week header on top, and below it the timeline,
-/// an empty week, a loading spinner or an error.
-class SchedulePage extends ConsumerWidget {
+/// an empty week, a loading spinner or an error. Beside the timeline, on
+/// wide screens, the week's issues.
+class SchedulePage extends ConsumerStatefulWidget {
   const new({super.key});
+
+  @override
+  ConsumerState<SchedulePage> createState() => _SchedulePageState();
+}
+
+class _SchedulePageState extends ConsumerState<SchedulePage> {
+  /// Whether the issues panel is open beside the week. Open at first: what
+  /// is wrong is the first thing a planner wants to see. Phones show the
+  /// issues in a bottom sheet instead.
+  bool _isIssuesPanelOpen = true;
 
   /// Opens a new shift for [person] on [day], or for the first person when
   /// nobody is chosen yet.
-  Future<void> _addShift(
-    BuildContext context,
-    WidgetRef ref, {
-    required DateTime day,
-    Person? person,
-  }) async {
+  Future<void> _addShift({required DateTime day, Person? person}) async {
     // Taken before the first wait: the page may be rebuilt meanwhile, but
     // the messenger stays.
     final messenger = ScaffoldMessenger.of(context);
@@ -47,22 +56,18 @@ class SchedulePage extends ConsumerWidget {
       return;
     }
 
-    if (!context.mounted) return;
-    await _openInDialog(context, ref, ShiftDraft.suggested(forPerson, day));
+    if (!mounted) return;
+    await _openInDialog(ShiftDraft.suggested(forPerson, day));
   }
 
   /// Opens the shift dialog for [draft], does what the manager chose there,
   /// and says how that went. Shared by adding and editing a shift.
-  Future<void> _openInDialog(
-    BuildContext context,
-    WidgetRef ref,
-    ShiftDraft draft,
-  ) async {
+  Future<void> _openInDialog(ShiftDraft draft) async {
     // Taken before the first wait: the page may be rebuilt meanwhile, but
     // the messenger stays.
     final messenger = ScaffoldMessenger.of(context);
     final schedule = await ref.read(scheduleContextProvider.future);
-    if (!context.mounted) return;
+    if (!mounted) return;
 
     final choice = await showShiftDialog(
       context,
@@ -74,16 +79,15 @@ class SchedulePage extends ConsumerWidget {
       case null:
         return;
       case SaveShiftChoice(:final joined):
-        await _saveShift(messenger, ref, schedule, joined, wasNew: draft.isNew);
+        await _saveShift(messenger, schedule, joined, wasNew: draft.isNew);
       case DeleteShiftChoice(:final shiftId):
-        await _deleteShift(messenger, ref, schedule, shiftId);
+        await _deleteShift(messenger, schedule, shiftId);
     }
   }
 
   /// Saves [joined] and says what it has become.
   Future<void> _saveShift(
     ScaffoldMessengerState messenger,
-    WidgetRef ref,
     ScheduleContext schedule,
     JoinedShift joined, {
     required bool wasNew,
@@ -108,7 +112,6 @@ class SchedulePage extends ConsumerWidget {
   /// tap to put right.
   Future<void> _deleteShift(
     ScaffoldMessengerState messenger,
-    WidgetRef ref,
     ScheduleContext schedule,
     String shiftId,
   ) async {
@@ -153,11 +156,33 @@ class SchedulePage extends ConsumerWidget {
     return active.firstOrNull;
   }
 
+  /// The header's issues button: opens or closes the panel beside the
+  /// week, or on a phone shows the issues in a bottom sheet.
+  void _onIssuesPressed(List<GridIssue> issues, {required bool isWide}) {
+    if (isWide) {
+      setState(() => _isIssuesPanelOpen = !_isIssuesPanelOpen);
+      return;
+    }
+    unawaited(
+      showModalBottomSheet<void>(
+        context: context,
+        showDragHandle: true,
+        isScrollControlled: true,
+        builder: (_) => SafeArea(child: IssuesPanel(issues: issues)),
+      ),
+    );
+  }
+
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final weekStart = ref.watch(selectedWeekProvider);
     final week = ref.read(selectedWeekProvider.notifier);
     final grid = ref.watch(weekGridProvider);
+    final issues = grid.value?.issues;
+    final isWide = MediaQuery.sizeOf(context).width >= AppBreakpoints.wide;
+    // Only beside a planned week: an empty week has its own call to action.
+    final showsPanel =
+        isWide && _isIssuesPanelOpen && !(grid.value?.isEmpty ?? true);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -166,21 +191,52 @@ class SchedulePage extends ConsumerWidget {
           weekStart: weekStart,
           onPrevious: week.previous,
           onNext: week.next,
-          issueCount: grid.value?.issues.length,
+          issueCount: issues?.length,
+          isIssuesPanelOpen: showsPanel,
+          onIssuesPressed: issues == null
+              ? null
+              : () => _onIssuesPressed(issues, isWide: isWide),
         ),
         Expanded(
-          child: _WeekBody(
-            weekStart: weekStart,
-            grid: grid,
-            onRetry: () => reloadSchedule(ref),
-            onShiftTap: (shift) =>
-                _openInDialog(context, ref, ShiftDraft.of(shift)),
-            onAddShift: (person, day) =>
-                _addShift(context, ref, day: day, person: person),
-            onNewShift: () => _addShift(context, ref, day: weekStart),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: _WeekBody(
+                  weekStart: weekStart,
+                  grid: grid,
+                  onRetry: () => reloadSchedule(ref),
+                  onShiftTap: (shift) => _openInDialog(ShiftDraft.of(shift)),
+                  onAddShift: (person, day) =>
+                      _addShift(day: day, person: person),
+                  onNewShift: () => _addShift(day: weekStart),
+                ),
+              ),
+              if (showsPanel && issues != null) _SidePanel(issues: issues),
+            ],
           ),
         ),
       ],
+    );
+  }
+}
+
+/// The issues beside the week, with a line between them.
+class _SidePanel extends StatelessWidget {
+  const new({required this.issues});
+
+  final List<GridIssue> issues;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 300,
+      decoration: BoxDecoration(
+        border: Border(
+          left: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
+        ),
+      ),
+      child: IssuesPanel(issues: issues),
     );
   }
 }

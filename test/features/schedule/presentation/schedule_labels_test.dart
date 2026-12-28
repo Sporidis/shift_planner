@@ -47,6 +47,68 @@ void main() {
     expect(messages.toSet(), hasLength(RuleId.values.length));
   });
 
+  group('issueContextLabel', () {
+    const tom = Person(
+      id: 'tom',
+      firstName: 'Tom',
+      lastName: 'Peeters',
+      jobFunction: JobFunction.seller,
+      homeLocationId: 'gent',
+      contractHours: 38,
+    );
+    final context = ScheduleContext(
+      locations: const {
+        'gent': Location(
+          id: 'gent',
+          name: 'Gent',
+          type: LocationType.shop,
+          color: LocationColor.blue,
+        ),
+      },
+      people: const {'tom': tom},
+      shifts: [
+        Shift(
+          id: 's-tom',
+          personId: 'tom',
+          locationId: 'gent',
+          start: DateTime(2026, 12, 16, 7),
+          end: DateTime(2026, 12, 16, 15),
+        ),
+      ],
+    );
+
+    test("names the shift's day and person", () {
+      const violation = RuleViolation(
+        rule: RuleId.restTime,
+        severity: Severity.warn,
+        shiftId: 's-tom',
+      );
+
+      expect(issueContextLabel(violation, context), 'Wed 16 · Tom');
+    });
+
+    test('names the day and shop of a coverage gap', () {
+      final violation = RuleViolation(
+        rule: RuleId.noSellerCoverage,
+        severity: Severity.warn,
+        locationId: 'gent',
+        date: DateTime(2026, 12, 19),
+      );
+
+      expect(issueContextLabel(violation, context), 'Sat 19 · Gent');
+    });
+
+    test('says when it is about the whole week', () {
+      const violation = RuleViolation(
+        rule: RuleId.overContract,
+        severity: Severity.warn,
+        personId: 'tom',
+      );
+
+      expect(issueContextLabel(violation, context), 'Tom · whole week');
+    });
+  });
+
   group('violationMessage', () {
     /// A shift on [day] Dec 2026 from [from] to [to] (hours).
     Shift shift(String id, String personId, int day, int from, int to) => Shift(

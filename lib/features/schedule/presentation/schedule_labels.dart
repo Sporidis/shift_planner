@@ -36,6 +36,24 @@ String issueCountLabel(int count) => switch (count) {
   _ => '$count issues',
 };
 
+/// Who or where an issue is about, and when, above its sentence in the
+/// issues panel: "Wed 16 · Lien", "Sat 19 · Gent", or "Lien · whole week"
+/// for a problem with the week as a whole.
+String issueContextLabel(RuleViolation violation, ScheduleContext context) {
+  final shift = context.shifts
+      .where((shift) => shift.id == violation.shiftId)
+      .firstOrNull;
+  final personId = violation.personId ?? shift?.personId;
+  final who =
+      context.people[personId]?.firstName ??
+      context.locations[violation.locationId]?.name;
+  final day = shift?.day ?? violation.date;
+
+  return day == null
+      ? [?who, 'whole week'].join(' · ')
+      : [DateFormat('EEE d').format(day), ?who].join(' · ');
+}
+
 /// What is wrong, in a short sentence, e.g. on a shift bar's tooltip.
 /// [violationMessage] says it with names, days and hours.
 String ruleMessage(RuleId rule) => switch (rule) {

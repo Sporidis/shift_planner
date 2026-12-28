@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shift_planner/core/theme/location_color.dart';
 import 'package:shift_planner/features/employees/domain/entities/person.dart';
+import 'package:shift_planner/features/locations/domain/entities/closure.dart';
 import 'package:shift_planner/features/locations/domain/entities/location.dart';
 import 'package:shift_planner/features/schedule/domain/entities/absence.dart';
 import 'package:shift_planner/features/schedule/domain/entities/joined_shift.dart';
@@ -168,6 +169,33 @@ void main() {
       ),
       inContext ?? context,
     );
+
+    test('says which location is closed on which day', () {
+      expect(
+        messageFor(RuleId.closedLocation),
+        'Gent is closed on Tuesday 15.',
+      );
+    });
+
+    test('gives the reason of a closure', () {
+      final closedForStocktaking = ScheduleContext(
+        locations: context.locations,
+        people: context.people,
+        shifts: context.shifts,
+        closures: [
+          Closure(
+            locationId: 'gent',
+            date: DateTime(2026, 12, 15),
+            reason: 'Stocktaking',
+          ),
+        ],
+      );
+
+      expect(
+        messageFor(RuleId.closedLocation, inContext: closedForStocktaking),
+        'Gent is closed on Tuesday 15: Stocktaking.',
+      );
+    });
 
     test('names the overlapping shift: day, times and location', () {
       expect(

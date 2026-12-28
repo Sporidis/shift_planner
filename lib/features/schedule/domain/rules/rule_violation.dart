@@ -16,6 +16,7 @@ enum RuleId {
   duringAbsence,
   overContract,
   noSellerCoverage,
+  closedLocation,
 }
 
 /// One broken rule, with what it is about.

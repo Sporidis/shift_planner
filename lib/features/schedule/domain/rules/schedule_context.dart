@@ -86,13 +86,22 @@ final class ScheduleContext {
       (hours) =>
           hours.locationId == location.id && hours.weekday == day.weekday,
     );
-    final isClosed = closures.any(
-      (closure) =>
-          closure.locationId == location.id &&
-          closure.date.year == day.year &&
-          closure.date.month == day.month &&
-          closure.date.day == day.day,
-    );
-    return hasHours && !isClosed;
+    return hasHours && closureOn(location.id, day) == null;
   }
+
+  /// The closure of the location with [locationId] on [day], if it has one.
+  Closure? closureOn(String locationId, DateTime day) => closures
+      .where(
+        (closure) =>
+            closure.locationId == locationId &&
+            closure.date.year == day.year &&
+            closure.date.month == day.month &&
+            closure.date.day == day.day,
+      )
+      .firstOrNull;
+
+  /// Whether the location with [locationId] has opening hours at all.
+  /// Without any, when it is open is not known.
+  bool hasOpeningHours(String locationId) =>
+      openingHours.any((hours) => hours.locationId == locationId);
 }

@@ -1,6 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shift_planner/core/database/app_database.dart';
+import 'package:shift_planner/core/result.dart';
 import 'package:shift_planner/core/theme/location_color.dart';
+import 'package:shift_planner/features/employees/data/mappers/person_mapper.dart';
+import 'package:shift_planner/features/employees/domain/entities/person.dart';
 import 'package:shift_planner/features/locations/data/mappers/closure_mapper.dart';
 import 'package:shift_planner/features/locations/data/mappers/location_mapper.dart';
 import 'package:shift_planner/features/locations/data/mappers/opening_hours_mapper.dart';
@@ -92,5 +95,55 @@ void main() {
     final result = await repository.watchClosures().first;
 
     expect(result, [closures[2], closures[1], closures[0]]);
+  });
+
+  group('setLead', () {
+    const tom = Person(
+      id: 'tom',
+      firstName: 'Tom',
+      lastName: 'Peeters',
+      jobFunction: JobFunction.seller,
+      contractHours: 38,
+      homeLocationId: 'a',
+    );
+
+    Future<String?> leadOf(String locationId) async {
+      final locations = await repository.watchAll().first;
+      return locations
+          .firstWhere((location) => location.id == locationId)
+          .personInChargeId;
+    }
+
+    setUp(() async {
+      await insertLocations([location('a', 'Brugge')]);
+      await db.into(db.people).insert(personToCompanion(tom));
+    });
+
+    test('makes a person the lead', () async {
+      final result = await repository.setLead('a', 'tom');
+
+      expect(result, isA<Ok<void>>());
+      expect(await leadOf('a'), 'tom');
+    });
+
+    test('leaves a location without a lead', () async {
+      await repository.setLead('a', 'tom');
+
+      await repository.setLead('a', null);
+
+      expect(await leadOf('a'), isNull);
+    });
+
+    test('fails for a location that does not exist', () async {
+      expect(
+        await repository.setLead('nowhere', 'tom'),
+        const Err<void>(NotFound()),
+      );
+    });
+
+    test('fails for a person who does not exist', () async {
+      expect(await repository.setLead('a', 'nobody'), isA<Err<void>>());
+      expect(await leadOf('a'), isNull);
+    });
   });
 }

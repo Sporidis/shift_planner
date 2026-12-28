@@ -1,5 +1,7 @@
 import 'package:drift/drift.dart';
 import 'package:shift_planner/core/database/app_database.dart';
+import 'package:shift_planner/core/database/guard_write.dart';
+import 'package:shift_planner/core/result.dart';
 import 'package:shift_planner/features/locations/data/mappers/closure_mapper.dart';
 import 'package:shift_planner/features/locations/data/mappers/location_mapper.dart';
 import 'package:shift_planner/features/locations/data/mappers/opening_hours_mapper.dart';
@@ -39,5 +41,17 @@ final class DriftLocationRepository implements LocationRepository {
         (c) => OrderingTerm(expression: c.date),
       ]);
     return query.watch().map((rows) => rows.map(closureFromRow).toList());
+  }
+
+  @override
+  Future<Result<void>> setLead(String locationId, String? personId) async {
+    var changed = 0;
+    final result = await guardWrite(() async {
+      changed =
+          await (_db.update(_db.locations)
+                ..where((location) => location.id.equals(locationId)))
+              .write(LocationsCompanion(personInChargeId: Value(personId)));
+    });
+    return result.isOk && changed == 0 ? const Err(NotFound()) : result;
   }
 }

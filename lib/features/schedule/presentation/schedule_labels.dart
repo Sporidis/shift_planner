@@ -100,6 +100,16 @@ String joinedShiftMessage(JoinedShift joined, ScheduleContext context) {
       '${_times(shift)} (${_hours(shift.duration)}).';
 }
 
+/// What the snack bar says once a shift is saved, e.g. "Added Tom on
+/// Monday 14, 07:00-13:00." or "Tom's shift is now 07:00-17:00."
+String savedShiftMessage(JoinedShift joined, ScheduleContext context) {
+  final shift = joined.shift;
+  final name = context.people[shift.personId]?.firstName ?? 'Someone';
+  return joined.isJoined
+      ? "$name's shift is now ${_times(shift)}."
+      : 'Added $name on ${_day(shift.day)}, ${_times(shift)}.';
+}
+
 String _restMessage(
   String name,
   Shift checkedShift,

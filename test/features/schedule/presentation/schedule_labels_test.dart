@@ -234,5 +234,27 @@ void main() {
         ruleMessage(RuleId.overlap),
       );
     });
+    test('says a new shift was added: who, when', () {
+      final added = JoinedShift(
+        shift: shift('new', 'tom', 14, 7, 13),
+        joinedShifts: const [],
+      );
+
+      expect(
+        savedShiftMessage(added, context),
+        'Added Tom on Monday 14, 07:00-13:00.',
+      );
+    });
+
+    test('says what a joined shift has become', () {
+      final joined = joinTouchingShifts(shift('afternoon', 'tom', 15, 15, 17), [
+        morningShift,
+      ]);
+
+      expect(
+        savedShiftMessage(joined, context),
+        "Tom's shift is now 07:00-17:00.",
+      );
+    });
   });
 }

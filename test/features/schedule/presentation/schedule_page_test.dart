@@ -2,26 +2,42 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shift_planner/core/theme/app_theme.dart';
+import 'package:shift_planner/features/schedule/domain/use_cases/save_shift.dart';
+import 'package:shift_planner/features/schedule/presentation/providers/save_shift_provider.dart';
+import 'package:shift_planner/features/schedule/presentation/providers/schedule_context_provider.dart';
+import 'package:shift_planner/features/schedule/presentation/providers/selected_week_provider.dart';
 import 'package:shift_planner/features/schedule/presentation/providers/week_grid_provider.dart';
 import 'package:shift_planner/features/schedule/presentation/schedule_page.dart';
 import 'package:shift_planner/features/schedule/presentation/week_grid.dart';
 import 'package:shift_planner/features/schedule/presentation/widgets/empty_week.dart';
-import 'package:shift_planner/features/schedule/presentation/widgets/shift_bar.dart';
+import 'package:shift_planner/features/schedule/presentation/widgets/shift_dialog.dart';
 import 'package:shift_planner/features/schedule/presentation/widgets/week_header.dart';
 import 'package:shift_planner/features/schedule/presentation/widgets/week_timeline.dart';
 
+import '../../../helpers/recording_shift_repository.dart';
 import '../../../helpers/sample_week_grid.dart';
 
 void main() {
-  /// Shows the page, with [loadGrid] in place of the real week grid.
+  /// Shows the page, with [loadGrid] in place of the real week grid and
+  /// [extraOverrides] for what the shift dialog needs.
   Future<void> pumpPage(
     WidgetTester tester,
-    FutureOr<WeekGrid> Function() loadGrid,
-  ) {
+    FutureOr<WeekGrid> Function() loadGrid, {
+    List<Override> extraOverrides = const [],
+  }) {
+    tester.view
+      ..physicalSize = const Size(1200, 1000)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
     final container = ProviderContainer.test(
-      overrides: [weekGridProvider.overrideWith((ref) => loadGrid())],
+      overrides: [
+        weekGridProvider.overrideWith((ref) => loadGrid()),
+        ...extraOverrides,
+      ],
       // Fail once and stay failed: Riverpod would otherwise retry later,
       // after the test has ended.
       retry: (_, _) => null,
@@ -75,16 +91,65 @@ void main() {
     expect(find.text("This week couldn't be loaded."), findsOneWidget);
   });
 
-  testWidgets('says the shift dialog is still to come', (tester) async {
-    await pumpPage(tester, sampleWeekGrid);
-    await tester.pumpAndSettle();
+  group('a new shift', () {
+    late RecordingShiftRepository repository;
 
-    await tester.tap(find.byType(ShiftBar).first);
-    await tester.pump();
+    /// The page for an empty sample week, with the sample week's people and
+    /// a repository that writes down what is saved.
+    Future<void> pumpEmptyWeek(WidgetTester tester) async {
+      repository = RecordingShiftRepository();
+      await pumpPage(
+        tester,
+        emptyWeekGrid,
+        extraOverrides: [
+          scheduleContextProvider.overrideWith((ref) async => sampleContext()),
+          saveShiftProvider.overrideWithValue(
+            SaveShift(repository: repository, newId: () => 'new-id'),
+          ),
+        ],
+      );
+      // The page starts at this week; the test needs the sample week, or
+      // what it checks would depend on today's date.
+      ProviderScope.containerOf(
+        tester.element(find.byType(SchedulePage)),
+      ).read(selectedWeekProvider.notifier).show(sampleMonday);
+    }
 
-    expect(
-      find.text('The shift dialog comes in the next step.'),
-      findsOneWidget,
-    );
+    Future<void> openDialog(WidgetTester tester) async {
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(EmptyWeek.newShiftButtonKey));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('opens the shift dialog', (tester) async {
+      await pumpEmptyWeek(tester);
+      await openDialog(tester);
+
+      expect(find.byType(ShiftDialog), findsOneWidget);
+    });
+
+    testWidgets('is saved, and the page says so', (tester) async {
+      await pumpEmptyWeek(tester);
+      await openDialog(tester);
+
+      await tester.tap(find.byKey(ShiftDialog.saveButtonKey));
+      await tester.pumpAndSettle();
+
+      expect(repository.saved.single.id, 'new-id');
+      expect(
+        find.text('Added Lien on Monday 14, 07:00-13:00.'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('is not saved when the dialog is cancelled', (tester) async {
+      await pumpEmptyWeek(tester);
+      await openDialog(tester);
+
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+
+      expect(repository.saved, isEmpty);
+    });
   });
 }

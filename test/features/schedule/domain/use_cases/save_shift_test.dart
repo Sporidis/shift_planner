@@ -2,44 +2,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shift_planner/core/result.dart';
 import 'package:shift_planner/features/schedule/domain/entities/joined_shift.dart';
 import 'package:shift_planner/features/schedule/domain/entities/shift.dart';
-import 'package:shift_planner/features/schedule/domain/repositories/shift_repository.dart';
 import 'package:shift_planner/features/schedule/domain/use_cases/save_shift.dart';
 
-/// A stand-in for the database: writes down what it is asked to do, and
-/// answers [saveResult] and [deleteResult].
-///
-/// SaveShift only tells the repository what to do, so checking what it was
-/// told is enough; whether Drift really stores it is the repository's own
-/// test.
-class _RecordingRepository implements ShiftRepository {
-  new({this.saveResult = const Ok(null), this.deleteResult = const Ok(null)});
-
-  final Result<void> saveResult;
-  final Result<void> deleteResult;
-
-  /// Every shift it was asked to save, in order.
-  final saved = <Shift>[];
-
-  /// Every id it was asked to remove, in order.
-  final deleted = <String>[];
-
-  @override
-  Future<Result<void>> save(Shift shift) async {
-    saved.add(shift);
-    return saveResult;
-  }
-
-  @override
-  Future<Result<void>> delete(String id) async {
-    deleted.add(id);
-    return deleteResult;
-  }
-
-  // Not used by SaveShift, but part of the interface.
-  @override
-  Stream<List<Shift>> watchBetween(DateTime from, DateTime to) =>
-      const Stream.empty();
-}
+import '../../../../helpers/recording_shift_repository.dart';
 
 /// A shift of Tom on Tue 15 Dec 2026 from [from] to [to] (hours).
 Shift _shift(String id, int from, int to) => Shift(
@@ -58,12 +23,12 @@ JoinedShift _gapFiller() => joinTouchingShifts(_shift('draft', 12, 15), [
 ]);
 
 void main() {
-  late _RecordingRepository repository;
+  late RecordingShiftRepository repository;
   late SaveShift saveShift;
 
   // A fixed id instead of a random uuid, so the tests can check it.
   setUp(() {
-    repository = _RecordingRepository();
+    repository = RecordingShiftRepository();
     saveShift = SaveShift(repository: repository, newId: () => 'new-id');
   });
 
@@ -122,7 +87,7 @@ void main() {
   });
 
   test('stops and gives the failure back when saving fails', () async {
-    repository = _RecordingRepository(
+    repository = RecordingShiftRepository(
       saveResult: const Err(Conflict('person does not exist')),
     );
     saveShift = SaveShift(repository: repository, newId: () => 'new-id');
@@ -136,7 +101,7 @@ void main() {
   });
 
   test('gives the failure back when removing a replaced shift fails', () async {
-    repository = _RecordingRepository(
+    repository = RecordingShiftRepository(
       deleteResult: const Err(Conflict('database is locked')),
     );
     saveShift = SaveShift(repository: repository, newId: () => 'new-id');

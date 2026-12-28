@@ -1,10 +1,20 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shift_planner/core/result.dart';
 import 'package:shift_planner/core/theme/app_constants.dart';
+import 'package:shift_planner/features/employees/domain/entities/person.dart';
+import 'package:shift_planner/features/schedule/domain/rules/schedule_context.dart';
+import 'package:shift_planner/features/schedule/domain/use_cases/save_shift.dart';
+import 'package:shift_planner/features/schedule/presentation/providers/save_shift_provider.dart';
+import 'package:shift_planner/features/schedule/presentation/providers/schedule_context_provider.dart';
 import 'package:shift_planner/features/schedule/presentation/providers/selected_week_provider.dart';
 import 'package:shift_planner/features/schedule/presentation/providers/week_grid_provider.dart';
+import 'package:shift_planner/features/schedule/presentation/providers/week_issues_provider.dart';
+import 'package:shift_planner/features/schedule/presentation/schedule_labels.dart';
+import 'package:shift_planner/features/schedule/presentation/shift_draft.dart';
 import 'package:shift_planner/features/schedule/presentation/week_grid.dart';
 import 'package:shift_planner/features/schedule/presentation/widgets/empty_week.dart';
+import 'package:shift_planner/features/schedule/presentation/widgets/shift_dialog.dart';
 import 'package:shift_planner/features/schedule/presentation/widgets/week_header.dart';
 import 'package:shift_planner/features/schedule/presentation/widgets/week_timeline.dart';
 
@@ -12,6 +22,59 @@ import 'package:shift_planner/features/schedule/presentation/widgets/week_timeli
 /// an empty week, a loading spinner or an error.
 class SchedulePage extends ConsumerWidget {
   const new({super.key});
+
+  /// Opens the shift dialog for [person] on [day], or for the first person
+  /// when nobody is chosen yet, saves what it gives back, and says how that
+  /// went.
+  Future<void> _addShift(
+    BuildContext context,
+    WidgetRef ref, {
+    required DateTime day,
+    Person? person,
+  }) async {
+    // Taken before the first wait: the page may be rebuilt meanwhile, but
+    // the messenger stays.
+    final messenger = ScaffoldMessenger.of(context);
+    final schedule = await ref.read(scheduleContextProvider.future);
+
+    final forPerson = person ?? _firstActivePerson(schedule);
+    if (forPerson == null) {
+      messenger.showSnackBar(
+        const SnackBar(content: Text('Add an employee first.')),
+      );
+      return;
+    }
+
+    if (!context.mounted) return;
+    final joined = await showShiftDialog(
+      context,
+      draft: ShiftDraft.suggested(forPerson, day),
+      schedule: schedule,
+      rules: ref.read(rulesEngineProvider),
+    );
+    if (joined == null) return;
+
+    final result = await ref.read(saveShiftProvider)(
+      SaveShiftInput(joined, isNew: !joined.isJoined),
+    );
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(switch (result) {
+          Ok() => savedShiftMessage(joined, schedule),
+          Err() => "The shift couldn't be saved. Try again.",
+        }),
+      ),
+    );
+  }
+
+  /// The first person who can still be planned, by name.
+  Person? _firstActivePerson(ScheduleContext schedule) {
+    final active = [
+      for (final person in schedule.people.values)
+        if (person.isActive) person,
+    ]..sort((first, second) => first.fullName.compareTo(second.fullName));
+    return active.firstOrNull;
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -31,6 +94,9 @@ class SchedulePage extends ConsumerWidget {
             weekStart: weekStart,
             grid: ref.watch(weekGridProvider),
             onRetry: () => reloadSchedule(ref),
+            onAddShift: (person, day) =>
+                _addShift(context, ref, day: day, person: person),
+            onNewShift: () => _addShift(context, ref, day: weekStart),
           ),
         ),
       ],
@@ -44,11 +110,19 @@ class _WeekBody extends StatelessWidget {
     required this.weekStart,
     required this.grid,
     required this.onRetry,
+    required this.onAddShift,
+    required this.onNewShift,
   });
 
   final DateTime weekStart;
   final AsyncValue<WeekGrid> grid;
   final VoidCallback onRetry;
+
+  /// The + in an empty spot: a shift for that person on that day.
+  final void Function(Person person, DateTime day) onAddShift;
+
+  /// "New shift" in an empty week: nobody chosen yet.
+  final VoidCallback onNewShift;
 
   @override
   Widget build(BuildContext context) {
@@ -59,18 +133,14 @@ class _WeekBody extends StatelessWidget {
     final value = grid.value;
     if (value == null) return const Center(child: CircularProgressIndicator());
 
-    // TODO(sporidis): open the shift dialog (#17) instead of the snack bar.
-    void notYet() => ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('The shift dialog comes in the next step.')),
-    );
-
     if (value.isEmpty) {
-      return EmptyWeek(weekStart: weekStart, onNewShift: notYet);
+      return EmptyWeek(weekStart: weekStart, onNewShift: onNewShift);
     }
     return WeekTimeline(
       grid: value,
-      onShiftTap: (_) => notYet(),
-      onAddShift: (_, _) => notYet(),
+      // TODO(sporidis): open an existing shift for editing (#19).
+      onShiftTap: (_) {},
+      onAddShift: onAddShift,
     );
   }
 }

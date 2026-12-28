@@ -1,4 +1,5 @@
 import 'package:meta/meta.dart';
+import 'package:shift_planner/features/schedule/domain/rules/violation_detail.dart';
 
 /// Blocking rules stop saving; warnings are shown but allowed
 enum Severity { block, warn }
@@ -7,6 +8,7 @@ enum Severity { block, warn }
 /// free of display strings (and translations stay possible).
 enum RuleId {
   shiftLength,
+  workingDay,
   overlap,
   restTime,
   studentWeekday,
@@ -26,6 +28,7 @@ final class RuleViolation {
     this.personId,
     this.locationId,
     this.date,
+    this.detail,
   });
 
   final RuleId rule;
@@ -36,6 +39,10 @@ final class RuleViolation {
 
   /// For day-level problems like coverage: the day, at midnight.
   final DateTime? date;
+
+  /// The facts behind it, for a message that says who, when and how much.
+  /// `null` when the rule itself says it all.
+  final ViolationDetail? detail;
 
   @override
   String toString() => 'RuleViolation($rule, $severity, shift: $shiftId)';

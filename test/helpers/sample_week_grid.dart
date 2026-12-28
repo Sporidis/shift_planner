@@ -38,7 +38,7 @@ Person _person(
 /// A small week: Tom leads Gent, Lien is a student who breaks a rule on
 /// Wednesday, Pieter bakes on Monday, and Tom has an exam on Thursday.
 WeekGrid sampleWeekGrid() {
-  final context = _sampleContext();
+  final context = sampleContext();
   return buildWeekGrid(context, const [
     RuleViolation(
       rule: RuleId.studentWeekday,
@@ -53,13 +53,14 @@ WeekGrid sampleWeekGrid() {
 WeekGrid emptyWeekGrid() => buildWeekGrid(
   ScheduleContext(
     weekStart: sampleMonday,
-    locations: _sampleContext().locations,
-    people: _sampleContext().people,
+    locations: sampleContext().locations,
+    people: sampleContext().people,
   ),
   const [],
 );
 
-ScheduleContext _sampleContext() {
+/// The data behind [sampleWeekGrid].
+ScheduleContext sampleContext() {
   return ScheduleContext(
     weekStart: sampleMonday,
     locations: const {

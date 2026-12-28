@@ -4,6 +4,7 @@ import 'package:shift_planner/features/schedule/domain/entities/shift.dart';
 import 'package:shift_planner/features/schedule/domain/rules/absence_rule.dart';
 import 'package:shift_planner/features/schedule/domain/rules/rule_violation.dart';
 import 'package:shift_planner/features/schedule/domain/rules/schedule_context.dart';
+import 'package:shift_planner/features/schedule/domain/rules/violation_detail.dart';
 
 void main() {
   const rule = AbsenceRule();
@@ -34,15 +35,29 @@ void main() {
     );
   }
 
-  test('warns when the person is absent during the shift', () {
+  test('blocks a shift while the person is absent', () {
     final violation = rule.check(
       shift(from: 11, to: 13),
       ScheduleContext(absences: [absence(from: 10, to: 12)]),
     );
 
     expect(violation?.rule, RuleId.duringAbsence);
-    expect(violation?.severity, Severity.warn);
+    expect(violation?.severity, Severity.block);
     expect(violation?.shiftId, 's1');
+  });
+
+  test('names the absence', () {
+    final sick = absence(from: 10, to: 12);
+
+    final violation = rule.check(
+      shift(from: 11, to: 13),
+      ScheduleContext(absences: [sick]),
+    );
+
+    expect(
+      violation?.detail,
+      isA<DuringAbsence>().having((detail) => detail.absence, 'absence', sick),
+    );
   });
 
   test('allows a shift that starts as the absence ends', () {
@@ -72,7 +87,7 @@ void main() {
     expect(violation, isNull);
   });
 
-  test('warns for a shift in the middle of a multi-day absence', () {
+  test('blocks a shift in the middle of a multi-day absence', () {
     final leave = Absence(
       id: 'a1',
       personId: 'p1',
@@ -88,6 +103,6 @@ void main() {
     final violation = rule.check(wednesday, ScheduleContext(absences: [leave]));
 
     expect(violation?.rule, RuleId.duringAbsence);
-    expect(violation?.severity, Severity.warn);
+    expect(violation?.severity, Severity.block);
   });
 }

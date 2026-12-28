@@ -2,27 +2,31 @@ import 'package:shift_planner/features/schedule/domain/entities/shift.dart';
 import 'package:shift_planner/features/schedule/domain/rules/rule.dart';
 import 'package:shift_planner/features/schedule/domain/rules/rule_violation.dart';
 import 'package:shift_planner/features/schedule/domain/rules/schedule_context.dart';
+import 'package:shift_planner/features/schedule/domain/rules/violation_detail.dart';
 
-/// Warns when a person is scheduled while absent (sick, leave, exams).
+/// Blocks shifts while the person is absent (sick, leave, exams).
 ///
-/// Only a warning: absences change (someone recovers early), but usually
-/// it is a mistake.
+/// A block, not a warning: planning someone during their absence is always
+/// a mistake. When someone recovers early, shorten the absence first.
 final class AbsenceRule implements ShiftRule {
   const new();
 
   @override
   RuleViolation? check(Shift shift, ScheduleContext context) {
-    final isAbsent = context.absences.any(
-      (absence) =>
-          absence.personId == shift.personId && absence.overlaps(shift),
-    );
-    if (!isAbsent) return null;
+    final overlappingAbsence = context.absences
+        .where(
+          (absence) =>
+              absence.personId == shift.personId && absence.overlaps(shift),
+        )
+        .firstOrNull;
+    if (overlappingAbsence == null) return null;
 
     return RuleViolation(
       rule: RuleId.duringAbsence,
-      severity: Severity.warn,
+      severity: Severity.block,
       shiftId: shift.id,
       personId: shift.personId,
+      detail: DuringAbsence(overlappingAbsence),
     );
   }
 }

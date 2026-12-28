@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shift_planner/core/theme/app_theme.dart';
 import 'package:shift_planner/core/theme/app_tokens.dart';
 import 'package:shift_planner/core/theme/location_color.dart';
+import 'package:shift_planner/features/schedule/presentation/widgets/person_avatar.dart';
 import 'package:shift_planner/features/schedule/presentation/widgets/person_badge.dart';
 import 'package:shift_planner/features/schedule/presentation/widgets/person_cell.dart';
 
@@ -23,16 +24,6 @@ void main() {
 
     test('copes with extra spaces', () {
       expect(initialsOf(' Lien  Maes '), 'LM');
-    });
-  });
-
-  group('hoursLabel', () {
-    test('drops .0 on whole hours', () {
-      expect(hoursLabel(38), '38');
-    });
-
-    test('keeps one decimal otherwise', () {
-      expect(hoursLabel(37.5), '37.5');
     });
   });
 

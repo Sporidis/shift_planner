@@ -2,6 +2,7 @@ import 'package:shift_planner/features/schedule/domain/entities/shift.dart';
 import 'package:shift_planner/features/schedule/domain/rules/rule.dart';
 import 'package:shift_planner/features/schedule/domain/rules/rule_violation.dart';
 import 'package:shift_planner/features/schedule/domain/rules/schedule_context.dart';
+import 'package:shift_planner/features/schedule/domain/rules/violation_detail.dart';
 
 /// Blocks shifts that are too short or too long.
 ///
@@ -22,6 +23,10 @@ final class ShiftLengthRule implements ShiftRule {
       severity: Severity.block,
       shiftId: shift.id,
       personId: shift.personId,
+      detail: TimeLimit(
+        actual: length,
+        limit: length < minLength ? minLength : maxLength,
+      ),
     );
   }
 }

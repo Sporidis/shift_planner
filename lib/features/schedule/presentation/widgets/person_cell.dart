@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:shift_planner/core/theme/app_constants.dart';
 import 'package:shift_planner/core/theme/app_tokens.dart';
 import 'package:shift_planner/core/theme/location_color.dart';
+import 'package:shift_planner/features/schedule/presentation/schedule_labels.dart';
+import 'package:shift_planner/features/schedule/presentation/widgets/person_avatar.dart';
 import 'package:shift_planner/features/schedule/presentation/widgets/person_badge.dart';
 
 /// The first column of a schedule row: who it is, and their hours this week
@@ -62,7 +64,7 @@ class PersonCell extends StatelessWidget {
         child: Row(
           spacing: AppSpace.s2,
           children: [
-            _Avatar(initials: initialsOf(name), color: leadColor),
+            PersonAvatar(name: name, leadColor: leadColor),
             Expanded(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -124,56 +126,3 @@ class PersonCell extends StatelessWidget {
     );
   }
 }
-
-/// The round initials: filled with the location color for a lead, quiet
-/// for everyone else.
-class _Avatar extends StatelessWidget {
-  const new({required this.initials, required this.color});
-
-  final String initials;
-  final LocationColor? color;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final color = this.color;
-    final fill = color == null
-        ? scheme.surfaceContainerHighest
-        : AppTokens.of(context).location(color).dot;
-
-    return Container(
-      width: 24,
-      height: 24,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: fill,
-        shape: BoxShape.circle,
-        border: color == null ? Border.all(color: scheme.outlineVariant) : null,
-      ),
-      child: Text(
-        initials,
-        style: Theme.of(context).textTheme.labelSmall?.copyWith(
-          fontSize: 10,
-          fontWeight: FontWeight.w600,
-          // The location colors are mid-tones in both themes, so white
-          // reads on every one of them; the quiet avatar uses normal text.
-          color: color == null ? scheme.onSurface : Colors.white,
-        ),
-      ),
-    );
-  }
-}
-
-/// "TP" for "Tom Peeters": the first letter of the first two words that
-/// start with a capital ("Jonas De Smet" → "JD").
-String initialsOf(String name) => name
-    .split(' ')
-    .where((word) => word.isNotEmpty && word[0] == word[0].toUpperCase())
-    .take(2)
-    .map((word) => word[0])
-    .join();
-
-/// "38" for whole hours, "37.5" otherwise.
-String hoursLabel(double hours) => hours == hours.roundToDouble()
-    ? hours.toStringAsFixed(0)
-    : hours.toStringAsFixed(1);

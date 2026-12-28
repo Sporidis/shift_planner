@@ -103,6 +103,16 @@ final class GridCell {
   final Absence? absence;
 }
 
+/// Shops first, then the bakehouse, each by name: the order the schedule
+/// shows locations in, in the timeline and the shift dialog.
+List<Location> locationsInOrder(Iterable<Location> locations) {
+  int byName(Location a, Location b) => a.name.compareTo(b.name);
+  return [
+    ...locations.where((location) => location.isShop).toList()..sort(byName),
+    ...locations.where((location) => !location.isShop).toList()..sort(byName),
+  ];
+}
+
 /// Turns the week's data and the rules' findings into what the timeline
 /// shows.
 ///
@@ -152,19 +162,14 @@ class _WeekGridBuilder {
 
   // Locations ----------------------------------------------------------
 
-  late final List<Location> _shops = _sortedByName(
-    context.locations.values.where((location) => location.isShop),
+  late final List<Location> _orderedLocations = locationsInOrder(
+    context.locations.values,
   );
 
-  late final List<Location> _others = _sortedByName(
-    context.locations.values.where((location) => !location.isShop),
-  );
-
-  /// Shops first, then the bakehouse.
-  List<Location> get _orderedLocations => [..._shops, ..._others];
-
-  List<Location> _sortedByName(Iterable<Location> locations) =>
-      locations.toList()..sort((a, b) => a.name.compareTo(b.name));
+  late final List<Location> _shops = [
+    for (final location in _orderedLocations)
+      if (location.isShop) location,
+  ];
 
   // Groups and rows ----------------------------------------------------
 

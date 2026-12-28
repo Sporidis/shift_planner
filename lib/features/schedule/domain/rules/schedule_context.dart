@@ -33,11 +33,13 @@ final class ScheduleContext {
   /// `null` when only single shifts are checked.
   final DateTime? weekStart;
 
-  /// The other shifts of [shift]'s person, without [shift] itself.
+  /// The shifts of [shift]'s person, without [shift] itself.
   ///
   /// When an existing shift is edited, it must not clash with its old self.
-  Iterable<Shift> otherShiftsOf(Shift shift) => shifts.where(
-    (other) => other.personId == shift.personId && other.id != shift.id,
+  Iterable<Shift> shiftsOfSamePerson(Shift shift) => shifts.where(
+    (existingShift) =>
+        existingShift.personId == shift.personId &&
+        existingShift.id != shift.id,
   );
 
   /// The shifts that start in the week of [weekStart], or all [shifts] when
@@ -54,6 +56,28 @@ final class ScheduleContext {
       (shift) => !shift.start.isBefore(start) && shift.start.isBefore(end),
     );
   }
+
+  /// This context with [shift] in it: replacing the shift with the same id,
+  /// or added when it is new, and without the shifts in [replacing]. Lets
+  /// the rules judge a shift before it is saved.
+  ScheduleContext withShift(
+    Shift shift, {
+    Iterable<String> replacing = const [],
+  }) => ScheduleContext(
+    shifts: [
+      for (final existingShift in shifts)
+        if (existingShift.id != shift.id &&
+            !replacing.contains(existingShift.id))
+          existingShift,
+      shift,
+    ],
+    people: people,
+    locations: locations,
+    openingHours: openingHours,
+    closures: closures,
+    absences: absences,
+    weekStart: weekStart,
+  );
 
   /// Whether [location] is open on [day]: it has opening hours that
   /// weekday, and no closure that date.

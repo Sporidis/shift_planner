@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:shift_planner/core/theme/app_constants.dart';
 import 'package:shift_planner/features/schedule/presentation/timeline_axis.dart';
+import 'package:shift_planner/features/schedule/presentation/widgets/hour_lines.dart';
 import 'package:shift_planner/features/schedule/presentation/widgets/shift_bar.dart';
 
 /// One person on one day of the timeline: their shifts placed by the hour
@@ -58,7 +59,7 @@ class DayCell extends StatelessWidget {
           return Stack(
             children: [
               Positioned.fill(
-                child: CustomPaint(painter: _HourLines(scheme.outlineVariant)),
+                child: CustomPaint(painter: HourLines(scheme.outlineVariant)),
               ),
               if (absenceLabel != null)
                 Positioned.fill(
@@ -87,15 +88,13 @@ class DayCell extends StatelessWidget {
   /// Puts [bar] where its hours are, at least [minBarWidth] wide and always
   /// inside the cell.
   Positioned _place(ShiftBar bar, double width) {
-    double at(DateTime time) =>
-        TimelineAxis.fraction(time.difference(day)).clamp(0.0, 1.0);
-
+    final span = TimelineAxis.spanOf(day, bar.start, bar.end);
     final barWidth = math.min(
-      math.max((at(bar.end) - at(bar.start)) * width, minBarWidth),
+      math.max((span.end - span.start) * width, minBarWidth),
       width,
     );
     // A late shift slides left rather than past the cell's edge.
-    final left = math.min(at(bar.start) * width, width - barWidth);
+    final left = math.min(span.start * width, width - barWidth);
 
     return Positioned(
       left: left,
@@ -105,31 +104,6 @@ class DayCell extends StatelessWidget {
       child: bar,
     );
   }
-}
-
-/// The faint lines at 06, 12 and 18 that the day header's ticks label.
-class _HourLines extends CustomPainter {
-  const new(this.color);
-
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = color
-      ..strokeWidth = 1;
-    for (final hour in TimelineAxis.tickHours) {
-      // On a whole pixel plus a half, so the 1 px line stays sharp.
-      final x =
-          (size.width * TimelineAxis.fraction(Duration(hours: hour)))
-              .floorToDouble() +
-          0.5;
-      canvas.drawLine(Offset(x, 0), Offset(x, size.height), paint);
-    }
-  }
-
-  @override
-  bool shouldRepaint(_HourLines oldDelegate) => oldDelegate.color != color;
 }
 
 /// A hatched block with the reason in the middle, e.g. "Exam".

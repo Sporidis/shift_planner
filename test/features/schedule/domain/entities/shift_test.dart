@@ -30,6 +30,52 @@ void main() {
     });
   });
 
+  group('Shift.day', () {
+    test('is the day the shift starts, at midnight', () {
+      expect(shiftAt(8, 12).day, DateTime(2026, 12, 7));
+    });
+
+    test('is the start day for a shift that crosses midnight', () {
+      final night = buildShift(
+        start: DateTime(2026, 12, 7, 22),
+        end: DateTime(2026, 12, 8, 6),
+      );
+
+      expect(night.day, DateTime(2026, 12, 7));
+    });
+  });
+
+  group('Shift.touches', () {
+    final morning = shiftAt(7, 15);
+    final afternoon = shiftAt(15, 18).copyWith(id: 's2');
+
+    test('is true for a shift that starts where this one ends', () {
+      expect(morning.touches(afternoon), isTrue);
+    });
+
+    test('is true for a shift that ends where this one starts', () {
+      expect(afternoon.touches(morning), isTrue);
+    });
+
+    test('is false with a break in between', () {
+      final laterAfternoon = shiftAt(16, 18).copyWith(id: 's2');
+
+      expect(morning.touches(laterAfternoon), isFalse);
+    });
+
+    test('is false at another location or for another person', () {
+      final elsewhere = afternoon.copyWith(locationId: 'loc2');
+      final colleague = afternoon.copyWith(personId: 'p2');
+
+      expect(morning.touches(elsewhere), isFalse);
+      expect(morning.touches(colleague), isFalse);
+    });
+
+    test('is false for the shift itself', () {
+      expect(morning.touches(morning), isFalse);
+    });
+  });
+
   group('Shift.overlaps', () {
     test('is true when one shift starts during the other', () {
       expect(shiftAt(8, 12).overlaps(shiftAt(10, 14)), isTrue);

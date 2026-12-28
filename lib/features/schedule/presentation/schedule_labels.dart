@@ -116,6 +116,13 @@ String savedShiftMessage(
       : "$name's shift on ${_day(shift.day)} is now ${_times(shift)}.";
 }
 
+/// What the snack bar says once a shift is deleted, e.g. "Deleted Tom's
+/// shift on Tuesday 15, 07:00-15:00."
+String deletedShiftMessage(Shift shift, ScheduleContext context) {
+  final name = context.people[shift.personId]?.firstName ?? 'Someone';
+  return "Deleted $name's shift on ${_day(shift.day)}, ${_times(shift)}.";
+}
+
 String _restMessage(
   String name,
   Shift checkedShift,

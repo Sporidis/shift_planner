@@ -268,5 +268,12 @@ void main() {
         "Tom's shift on Tuesday 15 is now 08:00-16:00.",
       );
     });
+
+    test('says which shift was deleted', () {
+      expect(
+        deletedShiftMessage(shift('morning', 'tom', 15, 7, 15), context),
+        "Deleted Tom's shift on Tuesday 15, 07:00-15:00.",
+      );
+    });
   });
 }

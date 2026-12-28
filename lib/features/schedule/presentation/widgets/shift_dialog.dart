@@ -20,18 +20,37 @@ import 'package:shift_planner/features/schedule/presentation/widgets/person_pick
 import 'package:shift_planner/features/schedule/presentation/widgets/rule_message_list.dart';
 import 'package:shift_planner/features/schedule/presentation/widgets/shift_time_picker.dart';
 
-/// Opens the shift dialog on top of the page. Gives back what to save when
-/// the manager saves (the draft, joined with the shifts it touches), `null`
-/// when they cancel.
-Future<JoinedShift?> showShiftDialog(
+/// Opens the shift dialog on top of the page. Gives back what the manager
+/// chose, or `null` when they cancel.
+Future<ShiftDialogChoice?> showShiftDialog(
   BuildContext context, {
   required ShiftDraft draft,
   required ScheduleContext schedule,
   required RulesEngine rules,
-}) => showDialog<JoinedShift>(
+}) => showDialog<ShiftDialogChoice>(
   context: context,
   builder: (_) => ShiftDialog(draft: draft, schedule: schedule, rules: rules),
 );
+
+/// What the manager chose in the shift dialog. Sealed, so the page has to
+/// handle every choice.
+sealed class ShiftDialogChoice {
+  const new();
+}
+
+/// Save the shift: the draft, joined with the shifts it touches.
+final class SaveShiftChoice extends ShiftDialogChoice {
+  const new(this.joined);
+
+  final JoinedShift joined;
+}
+
+/// Delete the existing shift with [shiftId].
+final class DeleteShiftChoice extends ShiftDialogChoice {
+  const new(this.shiftId);
+
+  final String shiftId;
+}
 
 /// Fill in a new shift: who, which day, where and when. Beside the form,
 /// the day at that location shows everyone's shifts; the rules check the
@@ -52,6 +71,7 @@ class ShiftDialog extends StatefulWidget {
   });
 
   static const saveButtonKey = Key('shift-dialog-save');
+  static const deleteButtonKey = Key('shift-dialog-delete');
 
   /// What the dialog starts with, e.g. the person and day of an empty spot.
   final ShiftDraft draft;
@@ -144,12 +164,18 @@ class _ShiftDialogState extends State<ShiftDialog> {
     final saveButton = FilledButton(
       key: ShiftDialog.saveButtonKey,
       onPressed: check.canSave
-          ? () => Navigator.maybePop(context, check.joined)
+          ? () => Navigator.maybePop(context, SaveShiftChoice(check.joined))
           : null,
       child: Text(_saveLabel(check)),
     );
 
     final title = _draft.isNew ? 'New shift' : 'Edit shift';
+    // Only a stored shift can be deleted. Its id never changes while it is
+    // edited, so the one it was opened with is the one to delete.
+    final shiftId = widget.draft.shiftId;
+    final onDelete = shiftId == null
+        ? null
+        : () => Navigator.maybePop(context, DeleteShiftChoice(shiftId));
     return isWide
         ? _WideLayout(
             title: title,
@@ -157,6 +183,7 @@ class _ShiftDialogState extends State<ShiftDialog> {
             review: review,
             footNote: _footNote(check),
             saveButton: saveButton,
+            onDelete: onDelete,
           )
         : _FullScreenLayout(
             title: title,
@@ -164,6 +191,7 @@ class _ShiftDialogState extends State<ShiftDialog> {
             review: review,
             footNote: _footNote(check),
             saveButton: saveButton,
+            onDelete: onDelete,
           );
   }
 
@@ -213,6 +241,7 @@ class _WideLayout extends StatelessWidget {
     required this.review,
     required this.footNote,
     required this.saveButton,
+    this.onDelete,
   });
 
   /// "New shift" or "Edit shift".
@@ -221,6 +250,9 @@ class _WideLayout extends StatelessWidget {
   final Widget review;
   final String footNote;
   final Widget saveButton;
+
+  /// Deletes the shift; `null` for a new one, which has nothing to delete.
+  final VoidCallback? onDelete;
 
   @override
   Widget build(BuildContext context) {
@@ -286,6 +318,16 @@ class _WideLayout extends StatelessWidget {
               child: Row(
                 spacing: AppSpace.s2,
                 children: [
+                  if (onDelete case final onDelete?)
+                    TextButton.icon(
+                      key: ShiftDialog.deleteButtonKey,
+                      onPressed: onDelete,
+                      style: TextButton.styleFrom(
+                        foregroundColor: Theme.of(context).colorScheme.error,
+                      ),
+                      icon: const Icon(Icons.delete_outline),
+                      label: const Text('Delete'),
+                    ),
                   Expanded(child: _FootNote(footNote)),
                   TextButton(
                     onPressed: () => Navigator.maybePop(context),
@@ -311,6 +353,7 @@ class _FullScreenLayout extends StatelessWidget {
     required this.review,
     required this.footNote,
     required this.saveButton,
+    this.onDelete,
   });
 
   /// "New shift" or "Edit shift".
@@ -319,6 +362,9 @@ class _FullScreenLayout extends StatelessWidget {
   final Widget review;
   final String footNote;
   final Widget saveButton;
+
+  /// Deletes the shift; `null` for a new one, which has nothing to delete.
+  final VoidCallback? onDelete;
 
   @override
   Widget build(BuildContext context) {
@@ -332,6 +378,13 @@ class _FullScreenLayout extends StatelessWidget {
           ),
           title: Text(title),
           actions: [
+            if (onDelete case final onDelete?)
+              IconButton(
+                key: ShiftDialog.deleteButtonKey,
+                tooltip: 'Delete shift',
+                onPressed: onDelete,
+                icon: const Icon(Icons.delete_outline),
+              ),
             Padding(
               padding: const EdgeInsets.only(right: AppSpace.s3),
               child: saveButton,
@@ -366,10 +419,7 @@ class _TitleBar extends StatelessWidget {
         Expanded(
           child: Semantics(
             header: true,
-            child: Text(
-              title,
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
+            child: Text(title, style: Theme.of(context).textTheme.titleMedium),
           ),
         ),
         IconButton(

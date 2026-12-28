@@ -113,9 +113,9 @@ void main() {
     );
     // The page starts at this week; the test needs the sample week, or
     // what it checks would depend on today's date.
-    ProviderScope.containerOf(
-      tester.element(find.byType(SchedulePage)),
-    ).read(selectedWeekProvider.notifier).show(sampleMonday);
+    ProviderScope.containerOf(tester.element(find.byType(SchedulePage)))
+        .read(selectedWeekProvider.notifier)
+        .show(sampleMonday);
     await tester.pumpAndSettle();
   }
 
@@ -176,6 +176,34 @@ void main() {
 
       expect(repository.saved.single.id, isNot('new-id'));
       expect(find.textContaining('is now'), findsOneWidget);
+    });
+
+    testWidgets('is deleted, and the page says which', (tester) async {
+      await openFirstShift(tester);
+
+      await tester.tap(find.byKey(ShiftDialog.deleteButtonKey));
+      await tester.pumpAndSettle();
+
+      expect(repository.deleted, hasLength(1));
+      expect(find.textContaining('Deleted'), findsOneWidget);
+    });
+
+    testWidgets('comes back unchanged after Undo', (tester) async {
+      await openFirstShift(tester);
+      await tester.tap(find.byKey(ShiftDialog.deleteButtonKey));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Undo'));
+      await tester.pumpAndSettle();
+
+      final restoredShift = repository.saved.single;
+      expect(restoredShift.id, repository.deleted.single);
+      expect(
+        restoredShift,
+        sampleContext().shifts.firstWhere(
+          (shift) => shift.id == restoredShift.id,
+        ),
+      );
     });
   });
 }

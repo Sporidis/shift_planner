@@ -47,7 +47,7 @@ Widget buildShiftDialogOpened(BuildContext context) {
       child: Builder(
         builder: (context) => FilledButton(
           onPressed: () async {
-            final saved = await showShiftDialog(
+            final choice = await showShiftDialog(
               context,
               draft: _draft('eva', 'melle', 3),
               schedule: sampleSchedule(),
@@ -56,12 +56,13 @@ Widget buildShiftDialogOpened(BuildContext context) {
             if (!context.mounted) return;
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
-                content: Text(
-                  saved == null
-                      ? 'Cancelled'
-                      : 'Saved ${saved.shift}'
-                            '${saved.isJoined ? ', joined' : ''}',
-                ),
+                content: Text(switch (choice) {
+                  null => 'Cancelled',
+                  SaveShiftChoice(:final joined) =>
+                    'Saved ${joined.shift}'
+                        '${joined.isJoined ? ', joined' : ''}',
+                  DeleteShiftChoice(:final shiftId) => 'Deleted $shiftId',
+                }),
               ),
             );
           },

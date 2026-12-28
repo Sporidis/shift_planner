@@ -5,7 +5,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shift_planner/core/theme/app_theme.dart';
+import 'package:shift_planner/features/schedule/domain/use_cases/delete_shift.dart';
 import 'package:shift_planner/features/schedule/domain/use_cases/save_shift.dart';
+import 'package:shift_planner/features/schedule/presentation/providers/delete_shift_provider.dart';
 import 'package:shift_planner/features/schedule/presentation/providers/save_shift_provider.dart';
 import 'package:shift_planner/features/schedule/presentation/providers/schedule_context_provider.dart';
 import 'package:shift_planner/features/schedule/presentation/providers/selected_week_provider.dart';
@@ -108,6 +110,9 @@ void main() {
         scheduleContextProvider.overrideWith((ref) async => sampleContext()),
         saveShiftProvider.overrideWithValue(
           SaveShift(repository: repository, newId: () => 'new-id'),
+        ),
+        deleteShiftProvider.overrideWithValue(
+          DeleteShift(repository: repository),
         ),
       ],
     );

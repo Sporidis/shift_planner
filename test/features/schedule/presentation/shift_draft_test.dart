@@ -59,7 +59,6 @@ void main() {
 
       expect(shift.id, ShiftDraft.draftId);
       expect(shift.start, _draft().start);
-      expect(_draft().toShift(id: 's1').id, 's1');
     });
   });
 
@@ -239,6 +238,61 @@ void main() {
       final updated = context.withShift(shift('c', 9), replacing: ['b']);
 
       expect(updated.shifts.map((shift) => shift.id), ['a', 'c']);
+    });
+  });
+
+  group('an existing shift', () {
+    final tomsTuesday = Shift(
+      id: 's-tom',
+      personId: 'tom',
+      locationId: 'gent',
+      start: DateTime(2026, 12, 15, 7),
+      end: DateTime(2026, 12, 15, 15),
+    );
+
+    test('becomes a draft with all its values', () {
+      final draft = ShiftDraft.of(tomsTuesday);
+
+      expect(draft.shiftId, 's-tom');
+      expect(draft.personId, 'tom');
+      expect(draft.locationId, 'gent');
+      expect(draft.day, DateTime(2026, 12, 15));
+      expect(draft.startTime, const Duration(hours: 7));
+      expect(draft.endTime, const Duration(hours: 15));
+    });
+
+    test('keeps its id when turned back into a shift', () {
+      expect(ShiftDraft.of(tomsTuesday).toShift(), tomsTuesday);
+    });
+
+    test('is not new; a draft for an empty spot is', () {
+      expect(ShiftDraft.of(tomsTuesday).isNew, isFalse);
+      expect(_draft().isNew, isTrue);
+    });
+
+    test('keeps its id through changes', () {
+      final moved = ShiftDraft.of(tomsTuesday)
+          .copyWith(startTime: const Duration(hours: 8));
+      expect(moved.shiftId, 's-tom');
+    });
+
+    test('does not clash with its own older version', () {
+      // Moving Tom's 07-15 to 08-16: the old 07-15 is still in the week.
+      final moved = ShiftDraft.of(tomsTuesday).copyWith(
+        startTime: const Duration(hours: 8),
+        endTime: const Duration(hours: 16),
+      );
+
+      final result = checkDraft(
+        moved,
+        ScheduleContext(
+          weekStart: DateTime(2026, 12, 14),
+          shifts: [tomsTuesday],
+        ),
+        const RulesEngine.standard(),
+      );
+
+      expect(result.violations, isEmpty);
     });
   });
 }

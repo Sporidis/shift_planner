@@ -40,6 +40,29 @@ class _SchedulePageState extends ConsumerState<SchedulePage> {
   /// issues in a bottom sheet instead.
   bool _isIssuesPanelOpen = true;
 
+  /// The issue the manager tapped last, pointed out in the timeline.
+  TimelineFocus? _focus;
+
+  /// Counts the taps on issues, so tapping the same one again flashes it
+  /// again.
+  int _focusRound = 0;
+
+  /// Points [issue] out in the timeline: its shift, day or row scrolls into
+  /// view and flashes.
+  void _locate(GridIssue issue) {
+    setState(() {
+      _focusRound++;
+      _focus = TimelineFocus(issue.violation, round: _focusRound);
+    });
+  }
+
+  /// Moves to another week. The pointed-out issue is of this week: it must
+  /// not flash again when the manager comes back.
+  void _changeWeek(VoidCallback move) {
+    setState(() => _focus = null);
+    move();
+  }
+
   /// Opens a new shift for [person] on [day], or for the first person when
   /// nobody is chosen yet.
   Future<void> _addShift({required DateTime day, Person? person}) async {
@@ -168,7 +191,16 @@ class _SchedulePageState extends ConsumerState<SchedulePage> {
         context: context,
         showDragHandle: true,
         isScrollControlled: true,
-        builder: (_) => SafeArea(child: IssuesPanel(issues: issues)),
+        builder: (sheetContext) => SafeArea(
+          child: IssuesPanel(
+            issues: issues,
+            onIssueTap: (issue) {
+              // The sheet covers the week: close it first, then show where.
+              Navigator.pop(sheetContext);
+              _locate(issue);
+            },
+          ),
+        ),
       ),
     );
   }
@@ -189,8 +221,8 @@ class _SchedulePageState extends ConsumerState<SchedulePage> {
       children: [
         WeekHeader(
           weekStart: weekStart,
-          onPrevious: week.previous,
-          onNext: week.next,
+          onPrevious: () => _changeWeek(week.previous),
+          onNext: () => _changeWeek(week.next),
           issueCount: issues?.length,
           isIssuesPanelOpen: showsPanel,
           onIssuesPressed: issues == null
@@ -210,9 +242,11 @@ class _SchedulePageState extends ConsumerState<SchedulePage> {
                   onAddShift: (person, day) =>
                       _addShift(day: day, person: person),
                   onNewShift: () => _addShift(day: weekStart),
+                  focus: _focus,
                 ),
               ),
-              if (showsPanel && issues != null) _SidePanel(issues: issues),
+              if (showsPanel && issues != null)
+                _SidePanel(issues: issues, onIssueTap: _locate),
             ],
           ),
         ),
@@ -223,9 +257,10 @@ class _SchedulePageState extends ConsumerState<SchedulePage> {
 
 /// The issues beside the week, with a line between them.
 class _SidePanel extends StatelessWidget {
-  const new({required this.issues});
+  const new({required this.issues, required this.onIssueTap});
 
   final List<GridIssue> issues;
+  final void Function(GridIssue issue) onIssueTap;
 
   @override
   Widget build(BuildContext context) {
@@ -236,7 +271,7 @@ class _SidePanel extends StatelessWidget {
           left: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
         ),
       ),
-      child: IssuesPanel(issues: issues),
+      child: IssuesPanel(issues: issues, onIssueTap: onIssueTap),
     );
   }
 }
@@ -250,6 +285,7 @@ class _WeekBody extends StatelessWidget {
     required this.onShiftTap,
     required this.onAddShift,
     required this.onNewShift,
+    required this.focus,
   });
 
   final DateTime weekStart;
@@ -264,6 +300,9 @@ class _WeekBody extends StatelessWidget {
 
   /// "New shift" in an empty week: nobody chosen yet.
   final VoidCallback onNewShift;
+
+  /// The issue to point out in the timeline.
+  final TimelineFocus? focus;
 
   @override
   Widget build(BuildContext context) {
@@ -281,6 +320,7 @@ class _WeekBody extends StatelessWidget {
       grid: value,
       onShiftTap: onShiftTap,
       onAddShift: onAddShift,
+      focus: focus,
     );
   }
 }

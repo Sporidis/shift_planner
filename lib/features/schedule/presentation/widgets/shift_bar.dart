@@ -3,6 +3,7 @@ import 'package:shift_planner/core/theme/app_constants.dart';
 import 'package:shift_planner/core/theme/app_tokens.dart';
 import 'package:shift_planner/core/theme/location_color.dart';
 import 'package:shift_planner/core/utils/dates.dart';
+import 'package:shift_planner/features/schedule/presentation/widgets/flash_highlight.dart';
 
 class ShiftBar extends StatelessWidget {
   const new({
@@ -13,6 +14,8 @@ class ShiftBar extends StatelessWidget {
     this.warnings = const [],
     this.semanticLabel,
     this.onTap,
+    this.flashKey,
+    this.flashColor,
     super.key,
   });
 
@@ -32,8 +35,27 @@ class ShiftBar extends StatelessWidget {
 
   final VoidCallback? onTap;
 
+  /// Set to point the bar out: it scrolls into view and flashes. A new key
+  /// flashes it again.
+  final Key? flashKey;
+
+  /// The color of that flash.
+  final Color? flashColor;
+
   @override
   Widget build(BuildContext context) {
+    final bar = _buildBar(context);
+    return switch (flashKey) {
+      final flashKey? => FlashHighlight(
+        key: flashKey,
+        color: flashColor,
+        child: bar,
+      ),
+      null => bar,
+    };
+  }
+
+  Widget _buildBar(BuildContext context) {
     final tokens = AppTokens.of(context);
     final chip = tokens.location(color);
     final hasWarning = warnings.isNotEmpty;

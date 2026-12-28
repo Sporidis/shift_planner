@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shift_planner/core/theme/app_theme.dart';
 import 'package:shift_planner/core/theme/app_tokens.dart';
 import 'package:shift_planner/core/theme/location_color.dart';
+import 'package:shift_planner/features/schedule/presentation/widgets/flash_highlight.dart';
 import 'package:shift_planner/features/schedule/presentation/widgets/shift_bar.dart';
 
 void main() {
@@ -10,6 +11,7 @@ void main() {
     WidgetTester tester, {
     List<String> warnings = const [],
     VoidCallback? onTap,
+    Key? flashKey,
   }) {
     return tester.pumpWidget(
       MaterialApp(
@@ -26,6 +28,7 @@ void main() {
                 locationName: 'Ghent',
                 warnings: warnings,
                 onTap: onTap,
+                flashKey: flashKey,
               ),
             ),
           ),
@@ -104,6 +107,15 @@ void main() {
       ),
       findsOneWidget,
     );
+  });
+
+  testWidgets('flashes only when it is pointed out', (tester) async {
+    await pumpBar(tester);
+    expect(find.byType(FlashHighlight), findsNothing);
+
+    await pumpBar(tester, flashKey: const ValueKey(1));
+    expect(find.byType(FlashHighlight), findsOneWidget);
+    await tester.pumpAndSettle();
   });
 
   testWidgets('keeps a quiet border otherwise', (tester) async {

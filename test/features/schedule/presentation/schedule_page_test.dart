@@ -17,6 +17,7 @@ import 'package:shift_planner/features/schedule/presentation/providers/week_grid
 import 'package:shift_planner/features/schedule/presentation/schedule_page.dart';
 import 'package:shift_planner/features/schedule/presentation/week_grid.dart';
 import 'package:shift_planner/features/schedule/presentation/widgets/empty_week.dart';
+import 'package:shift_planner/features/schedule/presentation/widgets/flash_highlight.dart';
 import 'package:shift_planner/features/schedule/presentation/widgets/issues_panel.dart';
 import 'package:shift_planner/features/schedule/presentation/widgets/shift_bar.dart';
 import 'package:shift_planner/features/schedule/presentation/widgets/shift_dialog.dart';
@@ -107,6 +108,25 @@ void main() {
       await tester.tap(find.byKey(WeekHeader.issuesKey));
       await tester.pump();
       expect(find.byType(IssuesPanel), findsOneWidget);
+    });
+
+    testWidgets('point out the tapped one in the week', (tester) async {
+      await pumpPage(tester, sampleWeekGrid);
+      await tester.pumpAndSettle();
+      expect(find.byType(FlashHighlight), findsNothing);
+
+      await tester.tap(find.text(lienOnWednesday));
+      await tester.pump();
+
+      // The bar puts the flash around its own content: it is inside.
+      expect(
+        find.descendant(
+          of: find.byType(ShiftBar),
+          matching: find.byType(FlashHighlight),
+        ),
+        findsOneWidget,
+      );
+      await tester.pumpAndSettle();
     });
 
     testWidgets('are not beside an empty week', (tester) async {

@@ -18,6 +18,7 @@ final class ShiftDraft {
     required this.day,
     required this.startTime,
     required this.endTime,
+    this.shiftId,
   });
 
   /// The usual shift for [person] on [day], as a starting point: bakers in
@@ -28,7 +29,17 @@ final class ShiftDraft {
       locationId = person.homeLocationId,
       day = DateTime(date.year, date.month, date.day),
       startTime = Duration(hours: _isBaker(person) ? 4 : 7),
-      endTime = Duration(hours: _isBaker(person) ? 12 : 13);
+      endTime = Duration(hours: _isBaker(person) ? 12 : 13),
+      shiftId = null;
+
+  /// The draft of [shift], to edit it: same id, person, place and times.
+  new of(Shift shift)
+    : shiftId = shift.id,
+      personId = shift.personId,
+      locationId = shift.locationId,
+      day = shift.day,
+      startTime = shift.start.difference(shift.day),
+      endTime = shift.end.difference(shift.day);
 
   static bool _isBaker(Person person) =>
       person.jobFunction == JobFunction.baker;
@@ -51,9 +62,16 @@ final class ShiftDraft {
 
   Duration get duration => end.difference(start);
 
-  /// The shift this draft describes, with [id].
-  Shift toShift({String id = draftId}) => Shift(
-    id: id,
+  /// The id of the shift being edited, or `null` for a new one.
+  final String? shiftId;
+
+  /// Whether this is a new shift, not one already in the schedule.
+  bool get isNew => shiftId == null;
+
+  /// The shift this draft describes: with its own id when it is being
+  /// edited, [draftId] while it is new.
+  Shift toShift() => Shift(
+    id: shiftId ?? draftId,
     personId: personId,
     locationId: locationId,
     start: start,
@@ -66,12 +84,14 @@ final class ShiftDraft {
     DateTime? day,
     Duration? startTime,
     Duration? endTime,
+    String? shiftId,
   }) => ShiftDraft(
     personId: personId ?? this.personId,
     locationId: locationId ?? this.locationId,
     day: day ?? this.day,
     startTime: startTime ?? this.startTime,
     endTime: endTime ?? this.endTime,
+    shiftId: shiftId ?? this.shiftId,
   );
 
   /// [time] of day, [extraDays] after [day]. Built from the calendar date,
@@ -86,11 +106,12 @@ final class ShiftDraft {
       other.locationId == locationId &&
       other.day == day &&
       other.startTime == startTime &&
-      other.endTime == endTime;
+      other.endTime == endTime &&
+      other.shiftId == shiftId;
 
   @override
   int get hashCode =>
-      Object.hash(personId, locationId, day, startTime, endTime);
+      Object.hash(personId, locationId, day, startTime, endTime, shiftId);
 }
 
 /// What the rules say about a draft, before it is saved.
@@ -141,6 +162,7 @@ DraftCheck checkDraft(
   final joined = joinTouchingShifts(
     draftShift,
     context.shiftsOfSamePerson(draftShift),
+    keepOwnId: !draft.isNew,
   );
   final checkedContext = context.withShift(
     joined.shift,

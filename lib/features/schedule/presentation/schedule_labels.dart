@@ -100,14 +100,27 @@ String joinedShiftMessage(JoinedShift joined, ScheduleContext context) {
       '${_times(shift)} (${_hours(shift.duration)}).';
 }
 
-/// What the snack bar says once a shift is saved, e.g. "Added Tom on
-/// Monday 14, 07:00-13:00." or "Tom's shift is now 07:00-17:00."
-String savedShiftMessage(JoinedShift joined, ScheduleContext context) {
+/// What the snack bar says once a shift is saved: "Added Tom on Monday 14,
+/// 07:00-13:00." for a new shift on its own, otherwise what the shift is
+/// now, e.g. "Tom's shift on Tuesday 15 is now 07:00-17:00." for an edited
+/// shift or one that joined another.
+String savedShiftMessage(
+  JoinedShift joined,
+  ScheduleContext context, {
+  required bool wasNew,
+}) {
   final shift = joined.shift;
   final name = context.people[shift.personId]?.firstName ?? 'Someone';
-  return joined.isJoined
-      ? "$name's shift is now ${_times(shift)}."
-      : 'Added $name on ${_day(shift.day)}, ${_times(shift)}.';
+  return wasNew && !joined.isJoined
+      ? 'Added $name on ${_day(shift.day)}, ${_times(shift)}.'
+      : "$name's shift on ${_day(shift.day)} is now ${_times(shift)}.";
+}
+
+/// What the snack bar says once a shift is deleted, e.g. "Deleted Tom's
+/// shift on Tuesday 15, 07:00-15:00."
+String deletedShiftMessage(Shift shift, ScheduleContext context) {
+  final name = context.people[shift.personId]?.firstName ?? 'Someone';
+  return "Deleted $name's shift on ${_day(shift.day)}, ${_times(shift)}.";
 }
 
 String _restMessage(

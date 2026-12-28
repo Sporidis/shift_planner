@@ -32,8 +32,14 @@ ShiftDraft _draft(String personId, int day) => ShiftDraft(
 
 /// What the dialog gave back, once it closed.
 class _Outcome {
-  JoinedShift? saved;
+  ShiftDialogChoice? choice;
   bool closed = false;
+
+  /// What to save, when the manager chose to save.
+  JoinedShift? get saved => switch (choice) {
+    SaveShiftChoice(:final joined) => joined,
+    _ => null,
+  };
 }
 
 void main() {
@@ -55,7 +61,7 @@ void main() {
             builder: (context) => TextButton(
               onPressed: () async {
                 outcome
-                  ..saved = await showShiftDialog(
+                  ..choice = await showShiftDialog(
                     context,
                     draft: draft,
                     schedule: sampleContext(),
@@ -200,6 +206,45 @@ void main() {
 
     expect(outcome.closed, isTrue);
     expect(outcome.saved, isNull);
+  });
+
+  testWidgets('says it edits when it opens an existing shift', (tester) async {
+    final tomsTuesday = sampleContext().shifts.firstWhere(
+      (shift) => shift.id == 's-tom',
+    );
+
+    await openDialog(tester, ShiftDraft.of(tomsTuesday));
+
+    expect(find.text('Edit shift'), findsOneWidget);
+    // Its own older version is no clash: nothing to fix.
+    expect(find.text('No rule problems.'), findsOneWidget);
+  });
+
+  group('delete', () {
+    testWidgets('is not offered for a new shift', (tester) async {
+      await openDialog(tester, _draft('tom', _monday));
+
+      expect(find.byKey(ShiftDialog.deleteButtonKey), findsNothing);
+    });
+
+    testWidgets('gives back the shift it was opened with', (tester) async {
+      final tomsTuesday = sampleContext().shifts.firstWhere(
+        (shift) => shift.id == 's-tom',
+      );
+      final outcome = await openDialog(tester, ShiftDraft.of(tomsTuesday));
+
+      await tester.tap(find.byKey(ShiftDialog.deleteButtonKey));
+      await tester.pumpAndSettle();
+
+      expect(
+        outcome.choice,
+        isA<DeleteShiftChoice>().having(
+          (choice) => choice.shiftId,
+          'shiftId',
+          's-tom',
+        ),
+      );
+    });
   });
 
   testWidgets('goes full screen on a phone', (tester) async {

@@ -241,7 +241,7 @@ void main() {
       );
 
       expect(
-        savedShiftMessage(added, context),
+        savedShiftMessage(added, context, wasNew: true),
         'Added Tom on Monday 14, 07:00-13:00.',
       );
     });
@@ -252,8 +252,27 @@ void main() {
       ]);
 
       expect(
-        savedShiftMessage(joined, context),
-        "Tom's shift is now 07:00-17:00.",
+        savedShiftMessage(joined, context, wasNew: true),
+        "Tom's shift on Tuesday 15 is now 07:00-17:00.",
+      );
+    });
+
+    test('says what an edited shift has become', () {
+      final edited = JoinedShift(
+        shift: shift('morning', 'tom', 15, 8, 16),
+        joinedShifts: const [],
+      );
+
+      expect(
+        savedShiftMessage(edited, context, wasNew: false),
+        "Tom's shift on Tuesday 15 is now 08:00-16:00.",
+      );
+    });
+
+    test('says which shift was deleted', () {
+      expect(
+        deletedShiftMessage(shift('morning', 'tom', 15, 7, 15), context),
+        "Deleted Tom's shift on Tuesday 15, 07:00-15:00.",
       );
     });
   });

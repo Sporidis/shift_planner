@@ -5,7 +5,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shift_planner/core/theme/app_theme.dart';
+import 'package:shift_planner/features/schedule/domain/use_cases/delete_shift.dart';
 import 'package:shift_planner/features/schedule/domain/use_cases/save_shift.dart';
+import 'package:shift_planner/features/schedule/presentation/providers/delete_shift_provider.dart';
 import 'package:shift_planner/features/schedule/presentation/providers/save_shift_provider.dart';
 import 'package:shift_planner/features/schedule/presentation/providers/schedule_context_provider.dart';
 import 'package:shift_planner/features/schedule/presentation/providers/selected_week_provider.dart';
@@ -13,6 +15,7 @@ import 'package:shift_planner/features/schedule/presentation/providers/week_grid
 import 'package:shift_planner/features/schedule/presentation/schedule_page.dart';
 import 'package:shift_planner/features/schedule/presentation/week_grid.dart';
 import 'package:shift_planner/features/schedule/presentation/widgets/empty_week.dart';
+import 'package:shift_planner/features/schedule/presentation/widgets/shift_bar.dart';
 import 'package:shift_planner/features/schedule/presentation/widgets/shift_dialog.dart';
 import 'package:shift_planner/features/schedule/presentation/widgets/week_header.dart';
 import 'package:shift_planner/features/schedule/presentation/widgets/week_timeline.dart';
@@ -91,45 +94,50 @@ void main() {
     expect(find.text("This week couldn't be loaded."), findsOneWidget);
   });
 
+  late RecordingShiftRepository repository;
+
+  /// The page for [loadGrid] in the sample week, with the sample week's
+  /// people and shifts, and a repository that writes down what is saved.
+  Future<void> pumpPlanningPage(
+    WidgetTester tester,
+    FutureOr<WeekGrid> Function() loadGrid,
+  ) async {
+    repository = RecordingShiftRepository();
+    await pumpPage(
+      tester,
+      loadGrid,
+      extraOverrides: [
+        scheduleContextProvider.overrideWith((ref) async => sampleContext()),
+        saveShiftProvider.overrideWithValue(
+          SaveShift(repository: repository, newId: () => 'new-id'),
+        ),
+        deleteShiftProvider.overrideWithValue(
+          DeleteShift(repository: repository),
+        ),
+      ],
+    );
+    // The page starts at this week; the test needs the sample week, or
+    // what it checks would depend on today's date.
+    ProviderScope.containerOf(tester.element(find.byType(SchedulePage)))
+        .read(selectedWeekProvider.notifier)
+        .show(sampleMonday);
+    await tester.pumpAndSettle();
+  }
+
   group('a new shift', () {
-    late RecordingShiftRepository repository;
-
-    /// The page for an empty sample week, with the sample week's people and
-    /// a repository that writes down what is saved.
-    Future<void> pumpEmptyWeek(WidgetTester tester) async {
-      repository = RecordingShiftRepository();
-      await pumpPage(
-        tester,
-        emptyWeekGrid,
-        extraOverrides: [
-          scheduleContextProvider.overrideWith((ref) async => sampleContext()),
-          saveShiftProvider.overrideWithValue(
-            SaveShift(repository: repository, newId: () => 'new-id'),
-          ),
-        ],
-      );
-      // The page starts at this week; the test needs the sample week, or
-      // what it checks would depend on today's date.
-      ProviderScope.containerOf(tester.element(find.byType(SchedulePage)))
-          .read(selectedWeekProvider.notifier)
-          .show(sampleMonday);
-    }
-
     Future<void> openDialog(WidgetTester tester) async {
-      await tester.pumpAndSettle();
+      await pumpPlanningPage(tester, emptyWeekGrid);
       await tester.tap(find.byKey(EmptyWeek.newShiftButtonKey));
       await tester.pumpAndSettle();
     }
 
     testWidgets('opens the shift dialog', (tester) async {
-      await pumpEmptyWeek(tester);
       await openDialog(tester);
 
       expect(find.byType(ShiftDialog), findsOneWidget);
     });
 
     testWidgets('is saved, and the page says so', (tester) async {
-      await pumpEmptyWeek(tester);
       await openDialog(tester);
 
       await tester.tap(find.byKey(ShiftDialog.saveButtonKey));
@@ -143,13 +151,64 @@ void main() {
     });
 
     testWidgets('is not saved when the dialog is cancelled', (tester) async {
-      await pumpEmptyWeek(tester);
       await openDialog(tester);
 
       await tester.tap(find.text('Cancel'));
       await tester.pumpAndSettle();
 
       expect(repository.saved, isEmpty);
+    });
+  });
+
+  group('an existing shift', () {
+    Future<void> openFirstShift(WidgetTester tester) async {
+      await pumpPlanningPage(tester, sampleWeekGrid);
+      await tester.tap(find.byType(ShiftBar).first);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('opens in the shift dialog when tapped', (tester) async {
+      await openFirstShift(tester);
+
+      expect(find.text('Edit shift'), findsOneWidget);
+    });
+
+    testWidgets('is saved under its own id', (tester) async {
+      await openFirstShift(tester);
+
+      await tester.tap(find.byKey(ShiftDialog.saveButtonKey));
+      await tester.pumpAndSettle();
+
+      expect(repository.saved.single.id, isNot('new-id'));
+      expect(find.textContaining('is now'), findsOneWidget);
+    });
+
+    testWidgets('is deleted, and the page says which', (tester) async {
+      await openFirstShift(tester);
+
+      await tester.tap(find.byKey(ShiftDialog.deleteButtonKey));
+      await tester.pumpAndSettle();
+
+      expect(repository.deleted, hasLength(1));
+      expect(find.textContaining('Deleted'), findsOneWidget);
+    });
+
+    testWidgets('comes back unchanged after Undo', (tester) async {
+      await openFirstShift(tester);
+      await tester.tap(find.byKey(ShiftDialog.deleteButtonKey));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Undo'));
+      await tester.pumpAndSettle();
+
+      final restoredShift = repository.saved.single;
+      expect(restoredShift.id, repository.deleted.single);
+      expect(
+        restoredShift,
+        sampleContext().shifts.firstWhere(
+          (shift) => shift.id == restoredShift.id,
+        ),
+      );
     });
   });
 }

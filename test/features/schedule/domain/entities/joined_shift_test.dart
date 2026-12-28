@@ -54,4 +54,21 @@ void main() {
     expect(joined.joinedShifts, [morningShift, eveningShift]);
     expect(joined.replacedIds, ['evening']);
   });
+
+  test(
+    'keeps the id of a shift being edited, and replaces what it touches',
+    () {
+      // Tom's morning shift is moved to 12-15, right before his evening one.
+      final editedShift = shift('morning', 12, 15);
+
+      final joined = joinTouchingShifts(editedShift, [
+        eveningShift,
+      ], keepOwnId: true);
+
+      expect(joined.shift.id, 'morning');
+      expect(joined.shift.start, DateTime(2026, 12, 15, 12));
+      expect(joined.shift.end, eveningShift.end);
+      expect(joined.replacedIds, ['evening']);
+    },
+  );
 }

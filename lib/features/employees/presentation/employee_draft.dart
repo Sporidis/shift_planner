@@ -110,10 +110,22 @@ final class EmployeeDraft {
   /// The id a new employee has until they are saved.
   static const draftId = 'draft';
 
-  /// Whether the home location has a lead at all: shops do, the bakehouse
-  /// doesn't.
+  /// Whether they can lead their home: only in a shop (the bakehouse has
+  /// no lead), and not as a student, who is only there at weekends.
   bool canLead(Map<String, Location> locations) =>
-      locations[homeLocationId]?.isShop ?? false;
+      !isStudent && (locations[homeLocationId]?.isShop ?? false);
+
+  /// This form with [isStudent] ticked or not. A student can't lead, so
+  /// ticking it unticks the lead.
+  EmployeeDraft asStudent({required bool isStudent}) =>
+      copyWith(isStudent: isStudent, isLead: isStudent ? false : null);
+
+  /// This form with its home moved to [locationId]. Where they can't lead,
+  /// like the bakehouse, the lead is unticked.
+  EmployeeDraft movedTo(String locationId, Map<String, Location> locations) {
+    final moved = copyWith(homeLocationId: locationId);
+    return moved.canLead(locations) ? moved : moved.copyWith(isLead: false);
+  }
 
   /// What saving does to other people's roles, for the form to say before
   /// it happens: "Tom is lead of Gent now. Saving makes Sofie the lead
@@ -123,9 +135,10 @@ final class EmployeeDraft {
     Map<String, Location> locations,
     Map<String, Person> people,
   ) {
-    final home = locations[homeLocationId];
     // The shop they will lead after saving, if any.
-    final ledHome = isLead && (home?.isShop ?? false) ? home : null;
+    final ledHome = isLead && canLead(locations)
+        ? locations[homeLocationId]
+        : null;
     final currentHomeLeadId = ledHome?.personInChargeId;
 
     return [

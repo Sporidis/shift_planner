@@ -143,6 +143,22 @@ void main() {
       ]);
     });
 
+    test('is never a student', () async {
+      await save(_sofie(id: 'sofie').copyWith(isStudent: true), makeLead: true);
+
+      expect(locations.leadChanges, isEmpty);
+    });
+
+    test('is given up when a lead becomes a student', () async {
+      await save(
+        _sofie(id: 'sofie').copyWith(isStudent: true),
+        makeLead: true,
+        withLocations: _locations(gentLead: 'sofie'),
+      );
+
+      expect(locations.leadChanges, [(locationId: 'gent', personId: null)]);
+    });
+
     test('is never of the bakehouse', () async {
       await save(
         _sofie(id: 'sofie', homeLocationId: 'bakehouse'),

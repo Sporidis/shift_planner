@@ -24,9 +24,9 @@ final class SaveEmployee implements UseCase<SaveEmployeeInput, Person> {
 
   /// Saves the person first (a lead must exist before a shop can point at
   /// them), then fixes who leads what: their home shop when they are to
-  /// lead it, and no other location. Making them lead replaces whoever led
-  /// that shop before. Gives back the person as saved, or the first
-  /// failure.
+  /// lead it (never as a student), and no other location. Making them lead
+  /// replaces whoever led that shop before. Gives back the person as saved,
+  /// or the first failure.
   @override
   Future<Result<Person>> call(SaveEmployeeInput input) async {
     final person = input.isNew
@@ -41,6 +41,7 @@ final class SaveEmployee implements UseCase<SaveEmployeeInput, Person> {
       final isLead = location.personInChargeId == person.id;
       final shouldLead =
           input.makeLead &&
+          !person.isStudent &&
           location.isShop &&
           location.id == person.homeLocationId;
       if (isLead == shouldLead) continue;
@@ -70,7 +71,7 @@ final class SaveEmployeeInput {
   final bool isNew;
 
   /// Whether they are to lead their home shop. Ignored for the bakehouse,
-  /// which has no lead.
+  /// which has no lead, and for a student, who can't lead.
   final bool makeLead;
 
   /// Every location as it is now, with its current lead: to see what

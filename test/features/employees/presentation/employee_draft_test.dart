@@ -131,6 +131,48 @@ void main() {
       );
     });
 
+    test('is not possible for a student', () {
+      expect(_sofie.copyWith(isStudent: true).canLead(_locations()), isFalse);
+    });
+
+    test('is unticked when they become a student', () {
+      final draft = _sofie.copyWith(isLead: true).asStudent(isStudent: true);
+
+      expect(draft.isStudent, isTrue);
+      expect(draft.isLead, isFalse);
+    });
+
+    test('stays as it was when they stop being a student', () {
+      final draft = _sofie.copyWith(isLead: true).asStudent(isStudent: false);
+
+      expect(draft.isLead, isTrue);
+    });
+
+    test('is unticked when they move to the bakehouse', () {
+      final draft = _sofie
+          .copyWith(isLead: true)
+          .movedTo('bakehouse', _locations());
+
+      expect(draft.homeLocationId, 'bakehouse');
+      expect(draft.isLead, isFalse);
+    });
+
+    test('stays ticked when they move to another shop', () {
+      final locations = {
+        ..._locations(),
+        'melle': const Location(
+          id: 'melle',
+          name: 'Melle',
+          type: LocationType.shop,
+          color: LocationColor.green,
+        ),
+      };
+
+      final draft = _sofie.copyWith(isLead: true).movedTo('melle', locations);
+
+      expect(draft.isLead, isTrue);
+    });
+
     test('says who gets replaced', () {
       final notices = _sofie.copyWith(isLead: true).leadNotices(
         _locations(gentLead: 'tom'),

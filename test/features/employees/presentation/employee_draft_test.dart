@@ -22,7 +22,7 @@ const _tom = Person(
   homeLocationId: 'gent',
 );
 
-/// Gent led by [gentLead], and the bakehouse, which has no lead.
+/// Gent led by [gentLead], and the bakehouse, led by nobody.
 Map<String, Location> _locations({String? gentLead}) => {
   'gent': Location(
     id: 'gent',
@@ -123,11 +123,11 @@ void main() {
   });
 
   group('the lead', () {
-    test('is only possible in a shop', () {
+    test('is possible in a shop and in the bakehouse', () {
       expect(_sofie.canLead(_locations()), isTrue);
       expect(
         _sofie.copyWith(homeLocationId: 'bakehouse').canLead(_locations()),
-        isFalse,
+        isTrue,
       );
     });
 
@@ -148,13 +148,21 @@ void main() {
       expect(draft.isLead, isTrue);
     });
 
-    test('is unticked when they move to the bakehouse', () {
+    test('is unticked when they move to a location that is not known', () {
+      final draft = _sofie
+          .copyWith(isLead: true)
+          .movedTo('nowhere', _locations());
+
+      expect(draft.homeLocationId, 'nowhere');
+      expect(draft.isLead, isFalse);
+    });
+
+    test('stays ticked when they move to the bakehouse', () {
       final draft = _sofie
           .copyWith(isLead: true)
           .movedTo('bakehouse', _locations());
 
-      expect(draft.homeLocationId, 'bakehouse');
-      expect(draft.isLead, isFalse);
+      expect(draft.isLead, isTrue);
     });
 
     test('stays ticked when they move to another shop', () {

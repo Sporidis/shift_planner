@@ -42,15 +42,16 @@ Widget buildEmployeeDialogReplacingLead(BuildContext context) => _dialog(
   ),
 );
 
-/// At home in the bakehouse, which has no shop lead: the lead box is off.
-@widgetbook.UseCase(name: 'In the bakehouse', type: EmployeeDialog)
-Widget buildEmployeeDialogBakehouse(BuildContext context) => _dialog(
+/// A student: the lead box is off, and says why.
+@widgetbook.UseCase(name: 'A student', type: EmployeeDialog)
+Widget buildEmployeeDialogStudent(BuildContext context) => _dialog(
   const EmployeeDraft(
-    homeLocationId: 'bakehouse',
-    firstName: 'Bram',
+    homeLocationId: 'gent',
+    firstName: 'Lotte',
     lastName: 'Wouters',
-    jobFunction: JobFunction.baker,
-    contractHoursText: '38',
+    jobFunction: JobFunction.seller,
+    contractHoursText: '12',
+    isStudent: true,
   ),
 );
 

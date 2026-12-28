@@ -182,10 +182,10 @@ void main() {
       );
       expect(lead.value, isFalse);
       expect(lead.onChanged, isNull);
-      expect(find.text("Students can't lead a shop"), findsOneWidget);
+      expect(find.text("Students can't be a lead"), findsOneWidget);
     });
 
-    testWidgets('cannot be chosen in the bakehouse', (tester) async {
+    testWidgets('can be chosen in the bakehouse too', (tester) async {
       await openDialog(
         tester,
         const EmployeeDraft(homeLocationId: 'bakehouse'),
@@ -194,8 +194,8 @@ void main() {
       final lead = tester.widget<CheckboxListTile>(
         find.byKey(EmployeeDialog.leadKey),
       );
-      expect(lead.onChanged, isNull);
-      expect(find.text('The bakehouse has no shop lead'), findsOneWidget);
+      expect(lead.onChanged, isNotNull);
+      expect(find.text('Lead of Bakehouse'), findsOneWidget);
     });
   });
 

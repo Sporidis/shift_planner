@@ -7,7 +7,7 @@ import 'package:shift_planner/features/locations/domain/entities/location.dart';
 import 'package:shift_planner/features/locations/domain/repositories/location_repository.dart';
 
 /// Puts an employee from the employee dialog into the app: their details,
-/// a real id when they are new, and whether they lead their shop.
+/// a real id when they are new, and whether they lead their home.
 final class SaveEmployee implements UseCase<SaveEmployeeInput, Person> {
   const new({
     required this.people,
@@ -23,9 +23,9 @@ final class SaveEmployee implements UseCase<SaveEmployeeInput, Person> {
   final String Function() newId;
 
   /// Saves the person first (a lead must exist before a shop can point at
-  /// them), then fixes who leads what: their home shop when they are to
-  /// lead it (never as a student), and no other location. Making them lead
-  /// replaces whoever led that shop before. Gives back the person as saved,
+  /// them), then fixes who leads what: their home when they are to lead it
+  /// (never as a student), and no other location. Making them lead
+  /// replaces whoever led it before. Gives back the person as saved,
   /// or the first failure.
   @override
   Future<Result<Person>> call(SaveEmployeeInput input) async {
@@ -42,7 +42,6 @@ final class SaveEmployee implements UseCase<SaveEmployeeInput, Person> {
       final shouldLead =
           input.makeLead &&
           !person.isStudent &&
-          location.isShop &&
           location.id == person.homeLocationId;
       if (isLead == shouldLead) continue;
 
@@ -70,8 +69,8 @@ final class SaveEmployeeInput {
   /// A new employee gets a real id; an existing one keeps their own.
   final bool isNew;
 
-  /// Whether they are to lead their home shop. Ignored for the bakehouse,
-  /// which has no lead, and for a student, who can't lead.
+  /// Whether they are to lead their home location, shop or bakehouse.
+  /// Ignored for a student, who can't lead.
   final bool makeLead;
 
   /// Every location as it is now, with its current lead: to see what

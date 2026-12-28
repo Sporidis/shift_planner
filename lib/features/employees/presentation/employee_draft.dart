@@ -49,7 +49,7 @@ final class EmployeeDraft {
   final bool isStudent;
   final String homeLocationId;
 
-  /// Whether they are to lead their home shop.
+  /// Whether they are to lead their home location.
   final bool isLead;
 
   /// When the person being edited was archived: kept as it is, editing
@@ -110,10 +110,10 @@ final class EmployeeDraft {
   /// The id a new employee has until they are saved.
   static const draftId = 'draft';
 
-  /// Whether they can lead their home: only in a shop (the bakehouse has
-  /// no lead), and not as a student, who is only there at weekends.
+  /// Whether they can lead their home: any location, shop or bakehouse,
+  /// but not as a student, who is only there at weekends.
   bool canLead(Map<String, Location> locations) =>
-      !isStudent && (locations[homeLocationId]?.isShop ?? false);
+      !isStudent && locations.containsKey(homeLocationId);
 
   /// This form with [isStudent] ticked or not. A student can't lead, so
   /// ticking it unticks the lead.
@@ -121,7 +121,7 @@ final class EmployeeDraft {
       copyWith(isStudent: isStudent, isLead: isStudent ? false : null);
 
   /// This form with its home moved to [locationId]. Where they can't lead,
-  /// like the bakehouse, the lead is unticked.
+  /// the lead is unticked.
   EmployeeDraft movedTo(String locationId, Map<String, Location> locations) {
     final moved = copyWith(homeLocationId: locationId);
     return moved.canLead(locations) ? moved : moved.copyWith(isLead: false);
@@ -135,20 +135,20 @@ final class EmployeeDraft {
     Map<String, Location> locations,
     Map<String, Person> people,
   ) {
-    // The shop they will lead after saving, if any.
+    // The location they will lead after saving, if any.
     final ledHome = isLead && canLead(locations)
         ? locations[homeLocationId]
         : null;
     final currentHomeLeadId = ledHome?.personInChargeId;
 
     return [
-      // The shops they lead now and won't after saving.
+      // The locations they lead now and won't after saving.
       for (final location in locations.values)
         if (personId != null &&
             location.personInChargeId == personId &&
             location.id != ledHome?.id)
           '${location.name} will have no lead.',
-      // Someone else leads their home shop now.
+      // Someone else leads their home now.
       if (ledHome != null &&
           currentHomeLeadId != null &&
           currentHomeLeadId != personId)

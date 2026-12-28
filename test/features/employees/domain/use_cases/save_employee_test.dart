@@ -19,7 +19,7 @@ Person _sofie({String id = 'draft', String homeLocationId = 'gent'}) => Person(
 );
 
 /// Gent and Melle, two shops, with [gentLead] and [melleLead]; and the
-/// bakehouse, which has no lead.
+/// bakehouse, led by nobody.
 List<Location> _locations({String? gentLead, String? melleLead}) => [
   Location(
     id: 'gent',
@@ -159,13 +159,15 @@ void main() {
       expect(locations.leadChanges, [(locationId: 'gent', personId: null)]);
     });
 
-    test('is never of the bakehouse', () async {
+    test('of the bakehouse too', () async {
       await save(
         _sofie(id: 'sofie', homeLocationId: 'bakehouse'),
         makeLead: true,
       );
 
-      expect(locations.leadChanges, isEmpty);
+      expect(locations.leadChanges, [
+        (locationId: 'bakehouse', personId: 'sofie'),
+      ]);
     });
   });
 

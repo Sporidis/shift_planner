@@ -20,7 +20,7 @@ Future<EmployeeDraft?> showEmployeeDialog(
 );
 
 /// Add or edit an employee: their name, job, home, contract hours, whether
-/// they are a student, and whether they lead their shop.
+/// they are a student, and whether they lead their home.
 ///
 /// A field says what is wrong with it once it has been typed in, or once
 /// Save was tapped: not on a form just opened. Saving it is the page's
@@ -340,16 +340,12 @@ class _EmployeeDialogState extends State<EmployeeDialog> {
               contentPadding: EdgeInsets.zero,
               controlAffinity: ListTileControlAffinity.leading,
               value: _draft.isLead,
-              title: Text(
-                home != null && home.isShop
-                    ? 'Lead of ${home.name}'
-                    : 'The bakehouse has no shop lead',
+              title: Text(home == null ? 'Lead' : 'Lead of ${home.name}'),
+              subtitle: Text(
+                _draft.isStudent
+                    ? "Students can't be a lead"
+                    : 'Can schedule this location',
               ),
-              subtitle: Text(switch (home) {
-                final home? when !home.isShop => 'Leads are for shops',
-                _ when _draft.isStudent => "Students can't lead a shop",
-                _ => 'Can schedule this shop',
-              }),
               onChanged: canLead
                   ? (value) => _update(_draft.copyWith(isLead: value ?? false))
                   : null,

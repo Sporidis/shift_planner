@@ -4,7 +4,8 @@ import 'package:shift_planner/features/schedule/domain/rules/rule_violation.dart
 import 'package:shift_planner/features/schedule/domain/rules/schedule_context.dart';
 import 'package:shift_planner/features/schedule/domain/rules/violation_detail.dart';
 
-/// Warns when a person has less than 11 hours of rest between two shifts.
+/// Warns when a person has less than 11 hours of rest between their
+/// shifts on different days.
 ///
 /// Only a warning: it is the bakery's own agreement, and a sick-day
 /// replacement must be able to break it.
@@ -32,9 +33,11 @@ final class RestTimeRule implements ShiftRule {
 
   /// Whether there is less than [minRest] between the two shifts.
   ///
-  /// Overlapping shifts are the OverlapRule's job; they are not reported
-  /// twice.
+  /// Only between days: two shifts on the same day are a split day, which
+  /// the WorkingDayRule judges. Overlapping shifts are the OverlapRule's
+  /// job; they are not reported twice.
   static bool _restIsTooShort(Shift shift, Shift existingShift) =>
+      existingShift.day != shift.day &&
       !shift.overlaps(existingShift) &&
       restBetween(shift, existingShift) < minRest;
 

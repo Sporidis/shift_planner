@@ -30,7 +30,7 @@ void main() {
     'warns when the next shift starts less than 11 hours after this one ends',
     () {
       final firstShift = createShift(day: 1, from: 8, to: 16);
-      final nextShift = createShift(id: 's2', day: 1, from: 20, to: 23);
+      final nextShift = createShift(id: 's2', day: 2, from: 2, to: 6);
       final context = ScheduleContext(shifts: [nextShift]);
 
       final violation = rule.check(firstShift, context);
@@ -54,6 +54,19 @@ void main() {
     expect(violation?.severity, Severity.warn);
     expect(violation?.shiftId, 's2');
     expect(violation?.personId, 'p1');
+  });
+
+  test('ignores a second shift on the same day: a split day is no rest', () {
+    // 06-12 and 14-18: a 2 h break, judged by the WorkingDayRule.
+    final morningShift = createShift(day: 1, from: 6, to: 12);
+    final afternoonShift = createShift(id: 's2', day: 1, from: 14, to: 18);
+
+    final violation = rule.check(
+      afternoonShift,
+      ScheduleContext(shifts: [morningShift]),
+    );
+
+    expect(violation, isNull);
   });
 
   test('allows exactly 11 hours of rest', () {
@@ -133,7 +146,7 @@ void main() {
   test('checks every other shift of the person, not just the first', () {
     final thisShift = createShift(day: 1, from: 8, to: 16);
     final farAway = createShift(id: 's2', day: 5, from: 8, to: 16);
-    final tooClose = createShift(id: 's3', day: 1, from: 20, to: 23);
+    final tooClose = createShift(id: 's3', day: 2, from: 2, to: 6);
 
     final violation = rule.check(
       thisShift,
@@ -145,7 +158,7 @@ void main() {
 
   test('names the shift it is too close to', () {
     final thisShift = createShift(day: 1, from: 8, to: 16);
-    final nextShift = createShift(id: 's2', day: 1, from: 20, to: 23);
+    final nextShift = createShift(id: 's2', day: 2, from: 2, to: 6);
 
     final violation = rule.check(
       thisShift,

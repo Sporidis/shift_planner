@@ -100,8 +100,9 @@ void main() {
     expect(find.byType(CircularProgressIndicator), findsOneWidget);
 
     await tester.pump(signInDelay);
-    await tester.pumpAndSettle();
 
+    // Signed in. The spinner keeps going until the router leaves this page,
+    // and there is no router here: no pumpAndSettle, it would never settle.
     expect(container.read(authProvider), const Session.manager());
   });
 

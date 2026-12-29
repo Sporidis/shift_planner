@@ -219,10 +219,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                 obscureText: true,
                 textInputAction: TextInputAction.done,
                 autofillHints: const [AutofillHints.password],
-                decoration: _fieldDecoration(
-                  context,
-                  hasError: error != null,
-                ),
+                decoration: _fieldDecoration(context, hasError: error != null),
                 onChanged: (_) => _clearError(),
                 onSubmitted: (_) => _signIn(),
               ),
@@ -256,10 +253,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
       filled: true,
       fillColor: colors.surfaceContainerHighest,
       constraints: const BoxConstraints(minHeight: 38),
-      contentPadding: const EdgeInsets.symmetric(
-        horizontal: 10,
-        vertical: 11,
-      ),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 11),
       enabledBorder: border(line),
       focusedBorder: border(hasError ? colors.error : colors.primary, width: 2),
     );
@@ -273,9 +267,8 @@ class _BakeryName extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    final label = Theme.of(context).textTheme.bodyMedium?.copyWith(
-      fontWeight: FontWeight.w600,
-    );
+    final label = Theme.of(context).textTheme.bodyMedium
+        ?.copyWith(fontWeight: FontWeight.w600);
 
     return Row(
       spacing: 9,
@@ -371,9 +364,15 @@ class _ErrorLineState extends State<_ErrorLine>
     duration: const Duration(milliseconds: 320),
   );
 
+  /// Whether the first shake was started. It waits for
+  /// didChangeDependencies: initState may not read the MediaQuery yet.
+  bool _hasShaken = false;
+
   @override
-  void initState() {
-    super.initState();
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_hasShaken) return;
+    _hasShaken = true;
     _startShake();
   }
 
@@ -386,7 +385,7 @@ class _ErrorLineState extends State<_ErrorLine>
   void _startShake() {
     // With less motion asked for, the words change and that is all.
     if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) return;
-    unawaited(_shake.forward(from: 0));
+    _shake.forward(from: 0);
   }
 
   @override
@@ -426,9 +425,8 @@ class _ErrorLineState extends State<_ErrorLine>
             Expanded(
               child: Text(
                 widget.message,
-                style: Theme.of(
-                  context,
-                ).textTheme.bodyMedium?.copyWith(color: error, height: 1.45),
+                style: Theme.of(context).textTheme.bodyMedium
+                    ?.copyWith(color: error, height: 1.45),
               ),
             ),
           ],
@@ -490,9 +488,8 @@ class _DemoAccounts extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    final muted = Theme.of(
-      context,
-    ).textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant, height: 1.5);
+    final muted = Theme.of(context).textTheme.bodySmall
+        ?.copyWith(color: colors.onSurfaceVariant, height: 1.5);
 
     return DecoratedBox(
       decoration: BoxDecoration(
@@ -578,7 +575,10 @@ class _DemoAccountRow extends StatelessWidget {
 class _ThemeSwitch extends ConsumerWidget {
   const new();
 
-  static const _choices = [(AppTheme.light, 'Light'), (AppTheme.dark, 'Dark')];
+  static const List<(AppTheme, String)> _choices = [
+    (AppTheme.light, 'Light'),
+    (AppTheme.dark, 'Dark'),
+  ];
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {

@@ -15,7 +15,10 @@ void main() {
 
   test('asks for both when either is missing', () {
     expect(errorFor('', 'bakkerij123'), 'Enter your email and password.');
-    expect(errorFor('sarah@dekorenaar.be', ''), 'Enter your email and password.');
+    expect(
+      errorFor('sarah@dekorenaar.be', ''),
+      'Enter your email and password.',
+    );
   });
 
   test('asks again for something that is no email', () {

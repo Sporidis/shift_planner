@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:shift_planner/core/theme/app_constants.dart';
 import 'package:shift_planner/core/theme/app_tokens.dart';
+import 'package:shift_planner/core/theme/motion.dart';
 import 'package:shift_planner/core/utils/dates.dart';
 import 'package:shift_planner/features/schedule/presentation/day_strip.dart';
 import 'package:shift_planner/features/schedule/presentation/timeline_axis.dart';
@@ -137,9 +138,7 @@ class _Row extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme.bodySmall;
-    final duration = MediaQuery.disableAnimationsOf(context)
-        ? Duration.zero
-        : AppMotion.medium;
+    final duration = context.motion(AppMotion.medium);
 
     return Semantics(
       label: row.semanticLabel,

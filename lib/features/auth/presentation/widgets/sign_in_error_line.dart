@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:shift_planner/core/theme/app_constants.dart';
+import 'package:shift_planner/core/theme/motion.dart';
 
 /// The error with a red dot. A new failed try gives it a new [shakeKey],
 /// and it shakes: the same words would otherwise look like nothing
@@ -20,7 +21,7 @@ class _SignInErrorLineState extends State<SignInErrorLine>
     with SingleTickerProviderStateMixin {
   late final _shake = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 320),
+    duration: AppMotion.slow,
   );
 
   /// Whether the first shake was started. It waits for
@@ -43,7 +44,7 @@ class _SignInErrorLineState extends State<SignInErrorLine>
 
   void _startShake() {
     // With less motion asked for, the words change and that is all.
-    if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) return;
+    if (context.reducesMotion) return;
     _shake.forward(from: 0);
   }
 

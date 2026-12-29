@@ -325,6 +325,8 @@ class _PersonRow extends StatelessWidget {
     final onShiftTap = this.onShiftTap;
 
     return ShiftBar(
+      // Follows the shift, so only a new one fades in.
+      key: ValueKey('shift-${shift.id}'),
       start: shift.start,
       end: shift.end,
       color: location.color,

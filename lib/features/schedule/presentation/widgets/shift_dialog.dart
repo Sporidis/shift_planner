@@ -88,9 +88,76 @@ class ShiftDialog extends StatefulWidget {
 class _ShiftDialogState extends State<ShiftDialog> {
   late ShiftDraft _draft = widget.draft;
 
+  // What the dialog shows, worked out from the draft. Kept here and worked
+  // out again only when the draft changes, not on every frame: dragging
+  // the time slider rebuilds the dialog many times a second.
+  late DraftCheck _check;
+  late DayStrip _dayStrip;
+  late List<PersonChoice> _personChoices;
+  late List<DayChoice> _dayChoices;
+
+  /// The fixes found so far for each of [_check]'s violations: finding one
+  /// runs the rules again, so each is looked for once.
+  final _fixesByViolation = <RuleViolation, List<ShiftFix>>{};
+
   ScheduleContext get _schedule => widget.schedule;
 
-  void _update(ShiftDraft draft) => setState(() => _draft = draft);
+  @override
+  void initState() {
+    super.initState();
+    _workOut(previous: null);
+  }
+
+  void _update(ShiftDraft draft) {
+    if (draft == _draft) return;
+    final previous = _draft;
+    setState(() {
+      _draft = draft;
+      _workOut(previous: previous);
+    });
+  }
+
+  /// Works out what depends on the draft again. The choices only depend on
+  /// part of it, so moving the time leaves them as they are.
+  void _workOut({required ShiftDraft? previous}) {
+    _check = checkDraft(_draft, _schedule, widget.rules);
+    _dayStrip = buildDayStrip(_check);
+    _fixesByViolation.clear();
+
+    if (previous == null ||
+        previous.day != _draft.day ||
+        previous.locationId != _draft.locationId) {
+      _personChoices = personChoices(
+        schedule: _schedule,
+        day: _draft.day,
+        locationId: _draft.locationId,
+      );
+    }
+    // Without a week to plan in, the days follow the draft's day.
+    final daysFollowDraft = _schedule.weekStart == null;
+    if (previous == null ||
+        previous.personId != _draft.personId ||
+        previous.locationId != _draft.locationId ||
+        (daysFollowDraft && previous.day != _draft.day)) {
+      _dayChoices = dayChoices(
+        schedule: _schedule,
+        personId: _draft.personId,
+        locationId: _draft.locationId,
+        days: _weekDays,
+      );
+    }
+  }
+
+  List<ShiftFix> _fixesOf(RuleViolation violation) =>
+      _fixesByViolation.putIfAbsent(
+        violation,
+        () => fixesFor(
+          violation,
+          draft: _draft,
+          schedule: _schedule,
+          engine: widget.rules,
+        ),
+      );
 
   /// A new person keeps the location, unless it doesn't suit their job:
   /// then it becomes their home location.
@@ -110,7 +177,7 @@ class _ShiftDialogState extends State<ShiftDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final check = checkDraft(_draft, _schedule, widget.rules);
+    final check = _check;
     final isWide = MediaQuery.sizeOf(context).width >= AppBreakpoints.wide;
 
     final form = Column(
@@ -118,22 +185,13 @@ class _ShiftDialogState extends State<ShiftDialog> {
       spacing: AppSpace.s4,
       children: [
         PersonPicker(
-          choices: personChoices(
-            schedule: _schedule,
-            day: _draft.day,
-            locationId: _draft.locationId,
-          ),
+          choices: _personChoices,
           personId: _draft.personId,
           dayLabel: DateFormat('EEEE d').format(_draft.day),
           onChanged: _choosePerson,
         ),
         DayPicker(
-          choices: dayChoices(
-            schedule: _schedule,
-            personId: _draft.personId,
-            locationId: _draft.locationId,
-            days: _weekDays,
-          ),
+          choices: _dayChoices,
           day: _draft.day,
           onChanged: (day) => _update(_draft.copyWith(day: day)),
         ),
@@ -153,12 +211,8 @@ class _ShiftDialogState extends State<ShiftDialog> {
     );
     final review = _Review(
       check: check,
-      fixesOf: (violation) => fixesFor(
-        violation,
-        draft: _draft,
-        schedule: _schedule,
-        engine: widget.rules,
-      ),
+      dayStrip: _dayStrip,
+      fixesOf: _fixesOf,
       onFix: _update,
     );
     final saveButton = FilledButton(
@@ -450,9 +504,17 @@ class _FootNote extends StatelessWidget {
 /// What the manager needs to decide: the day at that location, what the
 /// rules say, and whether it joins a shift.
 class _Review extends StatelessWidget {
-  const new({required this.check, required this.fixesOf, required this.onFix});
+  const new({
+    required this.check,
+    required this.dayStrip,
+    required this.fixesOf,
+    required this.onFix,
+  });
 
   final DraftCheck check;
+
+  /// The day at that location, worked out from [check].
+  final DayStrip dayStrip;
 
   /// The fixes for one of [check]'s violations.
   final List<ShiftFix> Function(RuleViolation violation) fixesOf;
@@ -478,7 +540,7 @@ class _Review extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: AppSpace.s3,
       children: [
-        DayStripView(strip: buildDayStrip(check)),
+        DayStripView(strip: dayStrip),
         RuleMessageList(messages: messages),
         if (check.joined.isJoined && check.canSave)
           _Note(

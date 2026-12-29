@@ -80,15 +80,15 @@ String? redirectFor(Session? session, String location) {
   if (session == null) return atLogin ? null : Routes.login;
 
   final home = switch (session.role) {
-    Role.manager => Routes.schedule,
+    Role.manager || Role.lead => Routes.schedule,
     Role.employee => Routes.myShifts,
   };
   if (atLogin || location == Routes.home) return home;
 
-  // Each role has its own pages: the manager plans, employees see only
-  // their own shifts.
+  // Each role has its own pages: the manager and leads plan, employees see
+  // only their own shifts.
   final allowed = switch (session.role) {
-    Role.manager => location != Routes.myShifts,
+    Role.manager || Role.lead => location != Routes.myShifts,
     Role.employee => location == Routes.myShifts,
   };
   return allowed ? null : home;

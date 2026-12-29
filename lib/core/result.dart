@@ -83,6 +83,21 @@ final class Conflict extends Failure {
   String toString() => 'Conflict($message)';
 }
 
+/// Signing in did not work: the email or the password is wrong. Which of
+/// the two is never said, so nobody can find out which emails exist.
+final class WrongCredentials extends Failure {
+  const new();
+
+  @override
+  bool operator ==(Object other) => other is WrongCredentials;
+
+  @override
+  int get hashCode => (WrongCredentials).hashCode;
+
+  @override
+  String toString() => 'WrongCredentials()';
+}
+
 /// Anything else: a bug, or (in V2) the network.
 final class Unexpected extends Failure {
   const new(this.error);

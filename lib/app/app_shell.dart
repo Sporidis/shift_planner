@@ -5,6 +5,7 @@ import 'package:shift_planner/app/app_sidebar.dart';
 import 'package:shift_planner/core/theme/app_constants.dart';
 import 'package:shift_planner/core/theme/app_theme.dart';
 import 'package:shift_planner/core/theme/theme_provider.dart';
+import 'package:shift_planner/core/widgets/page_entrance.dart';
 import 'package:shift_planner/features/auth/presentation/widgets/sign_out_button.dart';
 
 /// The frame around the manager pages: the design's sidebar on wide
@@ -56,7 +57,12 @@ class AppShell extends StatelessWidget {
               selectedIndex: navigationShell.currentIndex,
               onSelected: _select,
             ),
-            Expanded(child: navigationShell),
+            Expanded(
+              child: PageEntrance(
+                page: navigationShell.currentIndex,
+                child: navigationShell,
+              ),
+            ),
           ],
         ),
       );
@@ -64,7 +70,10 @@ class AppShell extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(actions: const [_ThemeMenu(), SignOutButton()]),
-      body: navigationShell,
+      body: PageEntrance(
+        page: navigationShell.currentIndex,
+        child: navigationShell,
+      ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: navigationShell.currentIndex,
         onDestinationSelected: _select,

@@ -3,6 +3,7 @@ import 'package:shift_planner/core/theme/app_constants.dart';
 import 'package:shift_planner/core/theme/app_tokens.dart';
 import 'package:shift_planner/core/theme/location_color.dart';
 import 'package:shift_planner/core/utils/dates.dart';
+import 'package:shift_planner/core/widgets/press_feedback.dart';
 import 'package:shift_planner/features/schedule/presentation/widgets/flash_highlight.dart';
 
 class ShiftBar extends StatelessWidget {
@@ -73,49 +74,52 @@ class ShiftBar extends StatelessWidget {
       child: Tooltip(
         // Each warning is a sentence of its own: one per line.
         message: ['$locationName. $times', ...warnings].join('\n'),
-        child: Material(
-          color: chip.background,
-          clipBehavior: Clip.antiAlias,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppRadius.sm),
-            side: hasWarning
-                ? BorderSide(color: tokens.warn, width: 1.5)
-                : BorderSide(color: chip.dot.withValues(alpha: 0.5)),
-          ),
-          child: InkWell(
-            onTap: onTap,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 24),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: AppSpace.s1),
-                child: Center(
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      spacing: 2,
-                      children: [
-                        // Not only the orange border: color alone is easy
-                        // to miss, and some can't tell it apart.
-                        if (hasWarning)
-                          Icon(
-                            Icons.warning_amber_rounded,
-                            size: 12,
-                            color: tokens.warn,
+        child: PressFeedback(
+          enabled: onTap != null,
+          child: Material(
+            color: chip.background,
+            clipBehavior: Clip.antiAlias,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(AppRadius.sm),
+              side: hasWarning
+                  ? BorderSide(color: tokens.warn, width: 1.5)
+                  : BorderSide(color: chip.dot.withValues(alpha: 0.5)),
+            ),
+            child: InkWell(
+              onTap: onTap,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 24),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: AppSpace.s1),
+                  child: Center(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        spacing: 2,
+                        children: [
+                          // Not only the orange border: color alone is easy
+                          // to miss, and some can't tell it apart.
+                          if (hasWarning)
+                            Icon(
+                              Icons.warning_amber_rounded,
+                              size: 12,
+                              color: tokens.warn,
+                            ),
+                          Text(
+                            '${shortClockTime(start)}-${shortClockTime(end)}',
+                            maxLines: 1,
+                            style: Theme.of(context).textTheme.labelSmall
+                                ?.copyWith(
+                                  color: chip.foreground,
+                                  fontWeight: FontWeight.w600,
+                                  fontFeatures: const [
+                                    FontFeature.tabularFigures(),
+                                  ],
+                                ),
                           ),
-                        Text(
-                          '${shortClockTime(start)}-${shortClockTime(end)}',
-                          maxLines: 1,
-                          style: Theme.of(context).textTheme.labelSmall
-                              ?.copyWith(
-                                color: chip.foreground,
-                                fontWeight: FontWeight.w600,
-                                fontFeatures: const [
-                                  FontFeature.tabularFigures(),
-                                ],
-                              ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
                 ),

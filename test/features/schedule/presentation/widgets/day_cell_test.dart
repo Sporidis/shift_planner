@@ -95,6 +95,55 @@ void main() {
     });
   });
 
+  group('a new shift', () {
+    ShiftBar keyed(String id, int from, int to) => ShiftBar(
+      key: ValueKey(id),
+      start: _day.add(Duration(hours: from)),
+      end: _day.add(Duration(hours: to)),
+      color: LocationColor.blue,
+      locationName: 'Gent',
+    );
+
+    /// How far the bar with [id] has faded in. The bar itself: its
+    /// Positioned carries the same key, but sits above the fade.
+    double opacityOf(WidgetTester tester, String id) => tester
+        .widget<FadeTransition>(
+          find
+              .ancestor(
+                of: find.byWidgetPredicate(
+                  (widget) => widget is ShiftBar && widget.key == ValueKey(id),
+                ),
+                matching: find.byType(FadeTransition),
+              )
+              .first,
+        )
+        .opacity
+        .value;
+
+    testWidgets('fades in', (tester) async {
+      await pumpCell(tester, shifts: [keyed('early', 4, 8)]);
+
+      expect(opacityOf(tester, 'early'), 0);
+
+      await tester.pumpAndSettle();
+
+      expect(opacityOf(tester, 'early'), 1);
+    });
+
+    testWidgets('fades in while the shifts already there stay', (tester) async {
+      await pumpCell(tester, shifts: [keyed('early', 4, 8)]);
+      await tester.pumpAndSettle();
+
+      await pumpCell(
+        tester,
+        shifts: [keyed('early', 4, 8), keyed('late', 14, 20)],
+      );
+
+      expect(opacityOf(tester, 'early'), 1);
+      expect(opacityOf(tester, 'late'), 0);
+    });
+  });
+
   group('an absence', () {
     testWidgets('shows its reason', (tester) async {
       await pumpCell(tester, absenceLabel: 'Exam');

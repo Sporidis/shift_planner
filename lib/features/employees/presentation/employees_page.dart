@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shift_planner/core/result.dart';
 import 'package:shift_planner/core/theme/app_constants.dart';
 import 'package:shift_planner/core/utils/dates.dart';
+import 'package:shift_planner/core/widgets/content_switcher.dart';
 import 'package:shift_planner/core/widgets/load_error.dart';
 import 'package:shift_planner/features/employees/domain/entities/person.dart';
 import 'package:shift_planner/features/employees/domain/use_cases/archive_employee.dart';
@@ -44,17 +45,23 @@ class _EmployeesPageState extends ConsumerState<EmployeesPage> {
     final locations = ref.watch(locationsProvider);
 
     if (people.hasError || locations.hasError) {
-      return LoadError(
-        message: "The employees couldn't be loaded.",
-        onRetry: () => ref
-          ..invalidate(allPeopleProvider)
-          ..invalidate(locationsProvider),
+      return ContentSwitcher(
+        state: _PageState.error,
+        child: LoadError(
+          message: "The employees couldn't be loaded.",
+          onRetry: () => ref
+            ..invalidate(allPeopleProvider)
+            ..invalidate(locationsProvider),
+        ),
       );
     }
     final peopleValue = people.value;
     final locationsValue = locations.value;
     if (peopleValue == null || locationsValue == null) {
-      return const Center(child: CircularProgressIndicator());
+      return const ContentSwitcher(
+        state: _PageState.loading,
+        child: EmployeeTableSkeleton(),
+      );
     }
 
     // The hours planned in the week the schedule shows, by person: from
@@ -71,29 +78,32 @@ class _EmployeesPageState extends ConsumerState<EmployeesPage> {
       StaffList.archived => staff.archived,
     };
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        EmployeesHeader(
-          activeCount: staff.active.length,
-          archivedCount: staff.archived.length,
-          list: _list,
-          onListChanged: (list) => setState(() => _list = list),
-          onNew: () => _open(staff, staff.newEmployee()),
-        ),
-        Expanded(
-          child: listed.isEmpty && _list == StaffList.active
-              ? _NoEmployees(onNew: () => _open(staff, staff.newEmployee()))
-              : EmployeeTable(
-                  staff: staff,
-                  people: listed,
-                  list: _list,
-                  week: week,
-                  onEdit: (person) => _open(staff, staff.draftOf(person)),
-                  onRestore: (person) => _restore(staff, person),
-                ),
-        ),
-      ],
+    return ContentSwitcher(
+      state: _PageState.loaded,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          EmployeesHeader(
+            activeCount: staff.active.length,
+            archivedCount: staff.archived.length,
+            list: _list,
+            onListChanged: (list) => setState(() => _list = list),
+            onNew: () => _open(staff, staff.newEmployee()),
+          ),
+          Expanded(
+            child: listed.isEmpty && _list == StaffList.active
+                ? _NoEmployees(onNew: () => _open(staff, staff.newEmployee()))
+                : EmployeeTable(
+                    staff: staff,
+                    people: listed,
+                    list: _list,
+                    week: week,
+                    onEdit: (person) => _open(staff, staff.draftOf(person)),
+                    onRestore: (person) => _restore(staff, person),
+                  ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -215,6 +225,9 @@ class _EmployeesPageState extends ConsumerState<EmployeesPage> {
     );
   }
 }
+
+/// Which of its looks the page has, for [ContentSwitcher].
+enum _PageState { loading, error, loaded }
 
 /// Nobody works here yet: says so, with the way to add someone.
 class _NoEmployees extends StatelessWidget {

@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:shift_planner/core/theme/app_constants.dart';
+import 'package:shift_planner/core/widgets/appear_in.dart';
 import 'package:shift_planner/features/schedule/presentation/timeline_axis.dart';
 import 'package:shift_planner/features/schedule/presentation/widgets/hour_lines.dart';
 import 'package:shift_planner/features/schedule/presentation/widgets/shift_bar.dart';
@@ -30,7 +31,9 @@ class DayCell extends StatelessWidget {
   /// Midnight of the day this cell shows.
   final DateTime day;
 
-  /// Each bar is placed by its own start and end.
+  /// Each bar is placed by its own start and end. Give each a key that
+  /// follows its shift: a bar the cell didn't show before fades in, one it
+  /// did stays put.
   final List<ShiftBar> shifts;
 
   /// E.g. "Exam" or "Leave": hatches the day behind any shifts.
@@ -88,7 +91,8 @@ class DayCell extends StatelessWidget {
   }
 
   /// Puts [bar] where its hours are, at least [minBarWidth] wide and always
-  /// inside the cell.
+  /// inside the cell. A new bar fades in: a new week's shifts, or one just
+  /// added.
   Positioned _place(ShiftBar bar, double width) {
     final span = TimelineAxis.spanOf(day, bar.start, bar.end);
     final barWidth = math.min(
@@ -99,11 +103,14 @@ class DayCell extends StatelessWidget {
     final left = math.min(span.start * width, width - barWidth);
 
     return Positioned(
+      // The bar's key: the same shift keeps its place in the stack, and
+      // with it its entrance, which then doesn't play again.
+      key: bar.key,
       left: left,
       width: barWidth,
       top: AppSpace.s3,
       height: 24,
-      child: bar,
+      child: AppearIn(index: 0, child: bar),
     );
   }
 }

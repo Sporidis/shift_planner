@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:shift_planner/core/theme/app_constants.dart';
 import 'package:shift_planner/core/theme/app_tokens.dart';
+import 'package:shift_planner/core/theme/motion.dart';
 
 /// How a [FlashHighlight] draws attention.
 enum FlashStyle {
@@ -105,7 +106,7 @@ class _FlashHighlightState extends State<FlashHighlight>
 
   /// Set in the system's accessibility settings: no pulsing or growing,
   /// only a steady highlight that fades at the end.
-  bool get _reduceMotion => MediaQuery.disableAnimationsOf(context);
+  bool get _reduceMotion => context.reducesMotion;
 
   /// How strongly it shows, from 0 to 1, over the flash: one and a half
   /// pulses (0 → 1 → 0 → 1), a hold, then a fade. Steady with less motion.

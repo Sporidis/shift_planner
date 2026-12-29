@@ -5,8 +5,8 @@ import 'package:shift_planner/core/theme/location_color.dart';
 /// The round initials: filled with the location color for a lead, quiet
 /// for everyone else.
 ///
-/// Used in the timeline's person cells and the shift dialog's person
-/// picker.
+/// Used wherever a person is shown: the timeline, the shift dialog's
+/// person picker, the employees list and the sidebar.
 class PersonAvatar extends StatelessWidget {
   const new({required this.name, this.leadColor, this.size = 24, super.key});
 

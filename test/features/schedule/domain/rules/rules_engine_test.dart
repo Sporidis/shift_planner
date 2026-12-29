@@ -154,6 +154,31 @@ void main() {
     });
   });
 
+  group('checkWeekRules', () {
+    test('runs only the week rules, not the shift rules', () {
+      const engine = RulesEngine(
+        shiftRules: [_FakeShiftRule(RuleId.restTime, Severity.warn)],
+        weekRules: [
+          _FakeWeekRule([
+            RuleViolation(
+              rule: RuleId.overContract,
+              severity: Severity.warn,
+              personId: 'p1',
+            ),
+          ]),
+        ],
+      );
+
+      final violations = engine.checkWeekRules(
+        ScheduleContext(shifts: [shift('s1')]),
+      );
+
+      expect(violations.map((violation) => violation.rule), [
+        RuleId.overContract,
+      ]);
+    });
+  });
+
   test('standard engine blocks an overlapping shift', () {
     const engine = RulesEngine.standard();
     final existing = shift('s1');

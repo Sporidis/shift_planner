@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:shift_planner/core/theme/location_color.dart';
-import 'package:shift_planner/features/schedule/presentation/widgets/location_group_header.dart';
+import 'package:shift_planner/core/widgets/location_group_header.dart';
 import 'package:widgetbook/widgetbook.dart';
 import 'package:widgetbook_annotation/widgetbook_annotation.dart' as widgetbook;
 

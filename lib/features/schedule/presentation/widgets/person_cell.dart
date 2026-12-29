@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:shift_planner/core/theme/app_constants.dart';
 import 'package:shift_planner/core/theme/app_tokens.dart';
 import 'package:shift_planner/core/theme/location_color.dart';
-import 'package:shift_planner/features/schedule/presentation/schedule_labels.dart';
-import 'package:shift_planner/features/schedule/presentation/widgets/person_avatar.dart';
-import 'package:shift_planner/features/schedule/presentation/widgets/person_badge.dart';
+import 'package:shift_planner/core/utils/hours.dart';
+import 'package:shift_planner/core/widgets/person_avatar.dart';
+import 'package:shift_planner/core/widgets/person_badge.dart';
 
 /// The first column of a schedule row: who it is, and their hours this week
 /// against their contract.

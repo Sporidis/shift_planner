@@ -2,10 +2,12 @@ import 'package:meta/meta.dart';
 import 'package:shift_planner/core/theme/location_color.dart';
 import 'package:shift_planner/features/employees/domain/entities/person.dart';
 import 'package:shift_planner/features/locations/domain/entities/location.dart';
+import 'package:shift_planner/features/locations/domain/location_order.dart';
 import 'package:shift_planner/features/schedule/domain/entities/absence.dart';
 import 'package:shift_planner/features/schedule/domain/entities/shift.dart';
 import 'package:shift_planner/features/schedule/domain/rules/rule_violation.dart';
 import 'package:shift_planner/features/schedule/domain/rules/schedule_context.dart';
+import 'package:shift_planner/features/schedule/domain/week_hours.dart';
 import 'package:shift_planner/features/schedule/presentation/schedule_labels.dart';
 
 /// Whether a shop has sales staff on a day.
@@ -137,16 +139,6 @@ final class GridCell {
   final Map<String, List<String>> warnings;
 
   final Absence? absence;
-}
-
-/// Shops first, then the bakehouse, each by name: the order the schedule
-/// shows locations in, in the timeline and the shift dialog.
-List<Location> locationsInOrder(Iterable<Location> locations) {
-  int byName(Location a, Location b) => a.name.compareTo(b.name);
-  return [
-    ...locations.where((location) => location.isShop).toList()..sort(byName),
-    ...locations.where((location) => !location.isShop).toList()..sort(byName),
-  ];
 }
 
 /// Turns the week's data and the rules' findings into what the timeline
@@ -283,13 +275,10 @@ class _WeekGridBuilder {
       .where((location) => location.personInChargeId == person.id)
       .firstOrNull;
 
-  double _hoursOf(Person person) {
-    var minutes = 0;
-    for (final shift in _shifts) {
-      if (shift.personId == person.id) minutes += shift.duration.inMinutes;
-    }
-    return minutes / 60;
-  }
+  /// Everyone's hours this week, added up once for all rows.
+  late final Map<String, double> _hoursByPerson = hoursByPerson(_shifts);
+
+  double _hoursOf(Person person) => _hoursByPerson[person.id] ?? 0;
 
   // Cells --------------------------------------------------------------
 

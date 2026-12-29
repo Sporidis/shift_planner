@@ -1,13 +1,9 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shift_planner/core/result.dart';
 import 'package:shift_planner/core/theme/app_constants.dart';
-import 'package:shift_planner/core/theme/app_tokens.dart';
-import 'package:shift_planner/core/theme/location_color.dart';
 import 'package:shift_planner/core/utils/dates.dart';
-import 'package:shift_planner/core/widgets/pill_switch.dart';
+import 'package:shift_planner/core/widgets/load_error.dart';
 import 'package:shift_planner/features/employees/domain/entities/person.dart';
 import 'package:shift_planner/features/employees/domain/use_cases/archive_employee.dart';
 import 'package:shift_planner/features/employees/domain/use_cases/restore_employee.dart';
@@ -16,16 +12,13 @@ import 'package:shift_planner/features/employees/presentation/employee_draft.dar
 import 'package:shift_planner/features/employees/presentation/providers/archive_employee_providers.dart';
 import 'package:shift_planner/features/employees/presentation/providers/people_providers.dart';
 import 'package:shift_planner/features/employees/presentation/providers/save_employee_provider.dart';
+import 'package:shift_planner/features/employees/presentation/staff.dart';
 import 'package:shift_planner/features/employees/presentation/widgets/employee_dialog.dart';
-import 'package:shift_planner/features/locations/domain/entities/location.dart';
+import 'package:shift_planner/features/employees/presentation/widgets/employee_table.dart';
+import 'package:shift_planner/features/employees/presentation/widgets/employees_header.dart';
 import 'package:shift_planner/features/locations/presentation/providers/location_providers.dart';
 import 'package:shift_planner/features/schedule/presentation/providers/selected_week_provider.dart';
-import 'package:shift_planner/features/schedule/presentation/providers/week_grid_provider.dart';
-import 'package:shift_planner/features/schedule/presentation/schedule_labels.dart';
-import 'package:shift_planner/features/schedule/presentation/week_grid.dart';
-import 'package:shift_planner/features/schedule/presentation/widgets/location_group_header.dart';
-import 'package:shift_planner/features/schedule/presentation/widgets/person_avatar.dart';
-import 'package:shift_planner/features/schedule/presentation/widgets/person_badge.dart';
+import 'package:shift_planner/features/schedule/presentation/providers/week_hours_provider.dart';
 
 /// Everyone who works here, by home location, with a way to add someone
 /// and to edit anyone; and, on its own tab, who was archived, to restore
@@ -36,17 +29,14 @@ import 'package:shift_planner/features/schedule/presentation/widgets/person_badg
 class EmployeesPage extends ConsumerStatefulWidget {
   const new({super.key});
 
-  static const newEmployeeKey = Key('employees-new');
+  static const Key newEmployeeKey = EmployeesHeader.newEmployeeKey;
 
   @override
   ConsumerState<EmployeesPage> createState() => _EmployeesPageState();
 }
 
-/// Which people the page lists.
-enum _StaffList { active, archived }
-
 class _EmployeesPageState extends ConsumerState<EmployeesPage> {
-  _StaffList _list = _StaffList.active;
+  StaffList _list = StaffList.active;
 
   @override
   Widget build(BuildContext context) {
@@ -54,7 +44,8 @@ class _EmployeesPageState extends ConsumerState<EmployeesPage> {
     final locations = ref.watch(locationsProvider);
 
     if (people.hasError || locations.hasError) {
-      return _LoadError(
+      return LoadError(
+        message: "The employees couldn't be loaded.",
         onRetry: () => ref
           ..invalidate(allPeopleProvider)
           ..invalidate(locationsProvider),
@@ -66,29 +57,24 @@ class _EmployeesPageState extends ConsumerState<EmployeesPage> {
       return const Center(child: CircularProgressIndicator());
     }
 
-    // The hours planned in the week the schedule shows, by person. Missing
-    // while that week loads: the column then shows a dash.
-    final weekGrid = ref.watch(weekGridProvider).value;
-    final staff = _Staff(
+    // The hours planned in the week the schedule shows, by person: from
+    // the shifts alone, not the whole schedule. Missing while that week
+    // loads: the column then shows a dash.
+    final staff = Staff(
       peopleValue,
       locationsValue,
-      scheduledHours: weekGrid == null
-          ? null
-          : {
-              for (final group in weekGrid.groups)
-                for (final row in group.rows) row.person.id: row.scheduledHours,
-            },
+      scheduledHours: ref.watch(weekHoursProvider).value,
     );
     final week = isoWeekOf(ref.watch(selectedWeekProvider));
     final listed = switch (_list) {
-      _StaffList.active => staff.active,
-      _StaffList.archived => staff.archived,
+      StaffList.active => staff.active,
+      StaffList.archived => staff.archived,
     };
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _Header(
+        EmployeesHeader(
           activeCount: staff.active.length,
           archivedCount: staff.archived.length,
           list: _list,
@@ -96,9 +82,9 @@ class _EmployeesPageState extends ConsumerState<EmployeesPage> {
           onNew: () => _open(staff, staff.newEmployee()),
         ),
         Expanded(
-          child: listed.isEmpty && _list == _StaffList.active
+          child: listed.isEmpty && _list == StaffList.active
               ? _NoEmployees(onNew: () => _open(staff, staff.newEmployee()))
-              : _EmployeeTable(
+              : EmployeeTable(
                   staff: staff,
                   people: listed,
                   list: _list,
@@ -113,7 +99,7 @@ class _EmployeesPageState extends ConsumerState<EmployeesPage> {
 
   /// Opens the employee dialog for [draft], does what the manager chose
   /// there, and says how that went.
-  Future<void> _open(_Staff staff, EmployeeDraft draft) async {
+  Future<void> _open(Staff staff, EmployeeDraft draft) async {
     // Taken before the wait: the page may be rebuilt meanwhile.
     final messenger = ScaffoldMessenger.of(context);
 
@@ -137,7 +123,7 @@ class _EmployeesPageState extends ConsumerState<EmployeesPage> {
   /// Saves [filledIn] and says so.
   Future<void> _save(
     ScaffoldMessengerState messenger,
-    _Staff staff,
+    Staff staff,
     EmployeeDraft filledIn,
   ) async {
     final person = filledIn.toPerson();
@@ -166,7 +152,7 @@ class _EmployeesPageState extends ConsumerState<EmployeesPage> {
   /// an "Are you sure?" first, like deleting a shift.
   Future<void> _archive(
     ScaffoldMessengerState messenger,
-    _Staff staff,
+    Staff staff,
     Person person,
   ) async {
     final result = await ref.read(archiveEmployeeProvider)(
@@ -211,7 +197,7 @@ class _EmployeesPageState extends ConsumerState<EmployeesPage> {
 
   /// Brings [person] back from the archived list. They come back without a
   /// lead: whoever leads their shop now stays.
-  Future<void> _restore(_Staff staff, Person person) async {
+  Future<void> _restore(Staff staff, Person person) async {
     final messenger = ScaffoldMessenger.of(context);
     final result = await ref.read(restoreEmployeeProvider)(
       RestoreEmployeeInput(
@@ -226,543 +212,6 @@ class _EmployeesPageState extends ConsumerState<EmployeesPage> {
           Err() => "${person.fullName} couldn't be restored. Try again.",
         }),
       ),
-    );
-  }
-}
-
-/// The people and locations, looked up the ways the page needs them.
-final class _Staff {
-  new(this.people, this.locations, {required this._scheduledHours});
-
-  final List<Person> people;
-  final List<Location> locations;
-
-  /// Hours planned in the shown week, by person id; `null` while that week
-  /// loads.
-  final Map<String, double>? _scheduledHours;
-
-  /// The hours [person] is planned in the shown week: 0 when they have no
-  /// shifts in it, `null` while it loads.
-  double? hoursOf(Person person) {
-    final scheduledHours = _scheduledHours;
-    return scheduledHours == null ? null : scheduledHours[person.id] ?? 0;
-  }
-
-  late final Map<String, Person> peopleById = {
-    for (final person in people) person.id: person,
-  };
-
-  late final Map<String, Location> locationsById = {
-    for (final location in locations) location.id: location,
-  };
-
-  /// Who still works here.
-  late final List<Person> active = [
-    for (final person in people)
-      if (person.isActive) person,
-  ];
-
-  /// Who was archived: kept in old weeks, but no longer planned.
-  late final List<Person> archived = [
-    for (final person in people)
-      if (!person.isActive) person,
-  ];
-
-  /// Shops by name, then the bakehouse, each with its people of [listed]:
-  /// the lead first, then by name. A location none of them calls home is
-  /// left out.
-  List<(Location, List<Person>)> groupsOf(List<Person> listed) => [
-    for (final location in locationsInOrder(locations))
-      if (_peopleAt(location, listed) case final people when people.isNotEmpty)
-        (location, people),
-  ];
-
-  List<Person> _peopleAt(Location location, List<Person> listed) =>
-      listed.where((person) => person.homeLocationId == location.id).toList()
-        ..sort((first, second) {
-          if (leads(first) != leads(second)) return leads(first) ? -1 : 1;
-          return first.fullName.compareTo(second.fullName);
-        });
-
-  /// Whether [person] leads their home location.
-  bool leads(Person person) =>
-      locationsById[person.homeLocationId]?.personInChargeId == person.id;
-
-  /// An empty form, at home in the first shop.
-  EmployeeDraft newEmployee() => EmployeeDraft(
-    homeLocationId: locationsInOrder(locations).firstOrNull?.id ?? '',
-  );
-
-  /// The form for [person], to edit them.
-  EmployeeDraft draftOf(Person person) =>
-      EmployeeDraft.of(person, isLead: leads(person));
-}
-
-/// "Employees" and how many, the Active / Archived tabs, and the button to
-/// add someone. On a phone the tabs go on a line of their own.
-class _Header extends StatelessWidget {
-  const new({
-    required this.activeCount,
-    required this.archivedCount,
-    required this.list,
-    required this.onListChanged,
-    required this.onNew,
-  });
-
-  /// How many people are on each list: the title says how many are
-  /// active, the tabs how many each.
-  final int activeCount;
-  final int archivedCount;
-  final _StaffList list;
-  final void Function(_StaffList list) onListChanged;
-  final VoidCallback onNew;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    final text = Theme.of(context).textTheme;
-    final isWide = MediaQuery.sizeOf(context).width >= AppBreakpoints.wide;
-    final tabs = PillSwitch<_StaffList>(
-      height: 24,
-      semanticLabel: 'Status',
-      options: [
-        (_StaffList.active, 'Active $activeCount'),
-        (_StaffList.archived, 'Archived $archivedCount'),
-      ],
-      selected: list,
-      onSelected: onListChanged,
-    );
-
-    final titleRow = Row(
-      spacing: AppSpace.s3,
-      children: [
-        Semantics(
-          header: true,
-          child: Text(
-            'Employees',
-            style: text.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
-          ),
-        ),
-        Expanded(
-          child: Text(
-            '$activeCount active',
-            style: text.bodyMedium?.copyWith(
-              color: AppTokens.of(context).faint,
-            ),
-          ),
-        ),
-        if (isWide) tabs,
-        // On a phone only the +: the words don't fit beside the title.
-        if (isWide)
-          FilledButton.icon(
-            key: EmployeesPage.newEmployeeKey,
-            onPressed: onNew,
-            icon: const Icon(Icons.add, size: 18),
-            label: const Text('New employee'),
-          )
-        else
-          IconButton.filled(
-            key: EmployeesPage.newEmployeeKey,
-            tooltip: 'New employee',
-            onPressed: onNew,
-            icon: const Icon(Icons.add),
-          ),
-      ],
-    );
-
-    return Container(
-      constraints: const BoxConstraints(minHeight: 52),
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpace.s5,
-        vertical: AppSpace.s2,
-      ),
-      decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: colors.outlineVariant)),
-      ),
-      child: isWide
-          ? titleRow
-          : Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: AppSpace.s2,
-              children: [titleRow, tabs],
-            ),
-    );
-  }
-}
-
-/// [people] in a table, under their home location: name, job, contract
-/// and the hours planned this week, and for the archived a Restore button.
-/// Tapping an active person edits them, as the line under the table says.
-/// Scrolls sideways on narrow screens rather than squeezing the columns.
-class _EmployeeTable extends StatelessWidget {
-  const new({
-    required this.staff,
-    required this.people,
-    required this.list,
-    required this.week,
-    required this.onEdit,
-    required this.onRestore,
-  });
-
-  /// Below this the columns get too narrow to read.
-  static const minWidth = 760.0;
-
-  final _Staff staff;
-
-  /// Who to list: everyone active, or everyone archived.
-  final List<Person> people;
-  final _StaffList list;
-
-  /// The ISO number of the week the hours are for.
-  final int week;
-  final void Function(Person person) onEdit;
-  final void Function(Person person) onRestore;
-
-  @override
-  Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, constraints) => SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        child: SizedBox(
-          width: math.max(constraints.maxWidth, minWidth),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              _HeadingRow(week: week, hasActions: list == _StaffList.archived),
-              Expanded(
-                child: ListView(
-                  children: [
-                    for (final (location, groupPeople) in staff.groupsOf(
-                      people,
-                    )) ...[
-                      _LineBelow(
-                        child: LocationGroupHeader(
-                          name: location.name,
-                          color: location.color,
-                          peopleCount: groupPeople.length,
-                          // The lead is someone active: not news here.
-                          leadName: list == _StaffList.active
-                              ? staff
-                                    .peopleById[location.personInChargeId]
-                                    ?.firstName
-                              : null,
-                        ),
-                      ),
-                      for (final person in groupPeople)
-                        _LineBelow(
-                          child: _EmployeeRow(
-                            key: ValueKey('employee-${person.id}'),
-                            person: person,
-                            leadColor: staff.leads(person)
-                                ? location.color
-                                : null,
-                            onEdit: person.isActive
-                                ? () => onEdit(person)
-                                : null,
-                            hours: _WeekHours(
-                              scheduled: staff.hoursOf(person),
-                              contract: person.contractHours,
-                              color: location.color,
-                            ),
-                            action: person.isActive
-                                ? null
-                                : TextButton(
-                                    onPressed: () => onRestore(person),
-                                    // The theme's own size and padding: a
-                                    // squeezed compact button cut the text.
-                                    child: const Text('Restore'),
-                                  ),
-                          ),
-                        ),
-                    ],
-                    if (people.isEmpty) const _NoneArchived(),
-                    if (list == _StaffList.active) const _TableHint(),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// The table's columns, in one place: the heading and every row use it,
-/// so they line up.
-class _Columns extends StatelessWidget {
-  const new({
-    required this.name,
-    required this.job,
-    required this.contract,
-    required this.week,
-    this.action,
-  });
-
-  final Widget name;
-  final Widget job;
-  final Widget contract;
-  final Widget week;
-
-  /// A button at the end, like Restore. Only the archived list has this
-  /// column, so the active list keeps its full width.
-  final Widget? action;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: AppSpace.s5),
-      child: Row(
-        children: [
-          Expanded(flex: 17, child: name),
-          Expanded(flex: 8, child: job),
-          Expanded(flex: 8, child: contract),
-          Expanded(flex: 14, child: week),
-          if (action case final action?)
-            SizedBox(
-              width: 96,
-              child: Align(alignment: Alignment.centerRight, child: action),
-            ),
-        ],
-      ),
-    );
-  }
-}
-
-/// "Name · Job · Contract · Scheduled in week 50".
-class _HeadingRow extends StatelessWidget {
-  const new({required this.week, required this.hasActions});
-
-  final int week;
-
-  /// Whether the rows have a button at the end: the heading keeps that
-  /// room empty, so its columns line up with theirs.
-  final bool hasActions;
-
-  @override
-  Widget build(BuildContext context) {
-    final style = Theme.of(context).textTheme.labelMedium
-        ?.copyWith(color: AppTokens.of(context).faint);
-
-    return _LineBelow(
-      child: SizedBox(
-        height: 34,
-        child: _Columns(
-          name: Text('Name', style: style),
-          job: Text('Job', style: style),
-          contract: Text('Contract', style: style),
-          week: Text('Scheduled in week $week', style: style),
-          action: hasActions ? const SizedBox.shrink() : null,
-        ),
-      ),
-    );
-  }
-}
-
-/// One person: avatar, name and badges, job, contract, hours this week,
-/// and an [action] at the end, if any. Tapping the row edits them, when
-/// [onEdit] is given.
-class _EmployeeRow extends StatelessWidget {
-  const new({
-    required this.person,
-    required this.leadColor,
-    required this.onEdit,
-    required this.hours,
-    this.action,
-    super.key,
-  });
-
-  final Person person;
-
-  /// The color of the location they lead; `null` when they lead none.
-  final LocationColor? leadColor;
-
-  /// `null` for someone archived: they are restored, not edited.
-  final VoidCallback? onEdit;
-
-  /// The hours planned this week.
-  final Widget hours;
-
-  /// A button at the end, like Restore.
-  final Widget? action;
-
-  @override
-  Widget build(BuildContext context) {
-    final leadColor = this.leadColor;
-    final text = Theme.of(context).textTheme;
-    final muted = text.bodyMedium?.copyWith(
-      color: Theme.of(context).colorScheme.onSurfaceVariant,
-      fontFeatures: const [FontFeature.tabularFigures()],
-    );
-
-    // A screen reader hears what tapping does; sighted users get the line
-    // under the table, and the row lighting up under the pointer.
-    return Semantics(
-      button: onEdit != null,
-      hint: onEdit == null ? null : 'Edit ${person.firstName}',
-      child: InkWell(
-        onTap: onEdit,
-        child: SizedBox(
-          height: 52,
-          child: _Columns(
-            name: Row(
-              spacing: AppSpace.s2,
-              children: [
-                PersonAvatar(
-                  name: person.fullName,
-                  leadColor: leadColor,
-                  size: 26,
-                ),
-                Flexible(
-                  child: Text(
-                    person.fullName,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: text.bodyMedium?.copyWith(
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                ),
-                if (leadColor != null) PersonBadge.lead(color: leadColor),
-                if (person.isStudent) const PersonBadge.student(),
-              ],
-            ),
-            job: Text(jobLabel(person.jobFunction), style: muted),
-            contract: Text(
-              '${hoursLabel(person.contractHours)} h / week',
-              style: muted,
-            ),
-            week: hours,
-            action: action,
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// A bar for the hours planned this week against the contract, and
-/// "16 / 24 h". Over the contract: the bar orange and the hours bold, so it
-/// stands out without reading every number.
-class _WeekHours extends StatelessWidget {
-  const new({
-    required this.scheduled,
-    required this.contract,
-    required this.color,
-  });
-
-  /// `null` while the week loads.
-  final double? scheduled;
-  final double contract;
-
-  /// The home location's color, for the bar.
-  final LocationColor color;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheduled = this.scheduled;
-    final tokens = AppTokens.of(context);
-    final colors = Theme.of(context).colorScheme;
-    final small = Theme.of(context).textTheme.bodySmall
-        ?.copyWith(fontFeatures: const [FontFeature.tabularFigures()]);
-
-    if (scheduled == null) {
-      return Text('–', style: small?.copyWith(color: colors.onSurfaceVariant));
-    }
-    final isOver = scheduled > contract;
-
-    return Padding(
-      padding: const EdgeInsets.only(right: AppSpace.s6),
-      child: Row(
-        spacing: AppSpace.s3,
-        children: [
-          Flexible(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 160),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(AppRadius.lg),
-                child: LinearProgressIndicator(
-                  value: (scheduled / contract).clamp(0, 1),
-                  minHeight: 6,
-                  backgroundColor: colors.surfaceContainerHighest,
-                  color: isOver ? tokens.warn : tokens.location(color).dot,
-                ),
-              ),
-            ),
-          ),
-          Text(
-            '${hoursLabel(scheduled)} / ${hoursLabel(contract)} h',
-            style: isOver
-                ? small?.copyWith(
-                    color: tokens.warnText,
-                    fontWeight: FontWeight.w600,
-                  )
-                : small?.copyWith(color: colors.onSurfaceVariant),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Nobody was archived: says so, and what archiving does.
-class _NoneArchived extends StatelessWidget {
-  const new();
-
-  @override
-  Widget build(BuildContext context) {
-    // Under the table's heading, as the design has it.
-    return Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpace.s5,
-        vertical: AppSpace.s8 + AppSpace.s4,
-      ),
-      child: Text(
-        'No archived employees. Archiving keeps past shifts but removes '
-        'someone from new weeks.',
-        textAlign: TextAlign.center,
-        style: Theme.of(context).textTheme.bodyMedium
-            ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
-      ),
-    );
-  }
-}
-
-/// The line under the table: how to edit someone, since the rows have no
-/// button of their own.
-class _TableHint extends StatelessWidget {
-  const new();
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpace.s5,
-        vertical: AppSpace.s4,
-      ),
-      child: Text(
-        'Click a name to edit that person.',
-        style: Theme.of(context).textTheme.bodySmall
-            ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
-      ),
-    );
-  }
-}
-
-/// [child] with a thin line under it, like the timeline's rows.
-class _LineBelow extends StatelessWidget {
-  const new({required this.child});
-
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    final line = Theme.of(context).colorScheme.outlineVariant;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: line)),
-      ),
-      child: child,
     );
   }
 }
@@ -797,30 +246,6 @@ class _NoEmployees extends StatelessWidget {
             ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-/// Says the employees could not be loaded, with a way to try again.
-class _LoadError extends StatelessWidget {
-  const new({required this.onRetry});
-
-  final VoidCallback onRetry;
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        spacing: AppSpace.s3,
-        children: [
-          Text(
-            "The employees couldn't be loaded.",
-            style: Theme.of(context).textTheme.titleMedium,
-          ),
-          OutlinedButton(onPressed: onRetry, child: const Text('Try again')),
-        ],
       ),
     );
   }

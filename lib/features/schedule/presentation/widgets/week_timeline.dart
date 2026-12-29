@@ -4,7 +4,10 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:shift_planner/core/theme/app_constants.dart';
 import 'package:shift_planner/core/theme/app_tokens.dart';
+import 'package:shift_planner/core/widgets/line_below.dart';
+import 'package:shift_planner/core/widgets/location_group_header.dart';
 import 'package:shift_planner/features/employees/domain/entities/person.dart';
+import 'package:shift_planner/features/employees/presentation/employee_labels.dart';
 import 'package:shift_planner/features/schedule/domain/entities/shift.dart';
 import 'package:shift_planner/features/schedule/domain/rules/rule_violation.dart';
 import 'package:shift_planner/features/schedule/presentation/schedule_labels.dart';
@@ -12,7 +15,6 @@ import 'package:shift_planner/features/schedule/presentation/week_grid.dart';
 import 'package:shift_planner/features/schedule/presentation/widgets/day_cell.dart';
 import 'package:shift_planner/features/schedule/presentation/widgets/day_header.dart';
 import 'package:shift_planner/features/schedule/presentation/widgets/flash_highlight.dart';
-import 'package:shift_planner/features/schedule/presentation/widgets/location_group_header.dart';
 import 'package:shift_planner/features/schedule/presentation/widgets/person_cell.dart';
 import 'package:shift_planner/features/schedule/presentation/widgets/shift_bar.dart';
 
@@ -106,7 +108,7 @@ class WeekTimeline extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              _LineBelow(
+              LineBelow(
                 child: _HeaderRow(grid: grid, focus: focus),
               ),
               Expanded(
@@ -118,7 +120,7 @@ class WeekTimeline extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       for (final group in grid.groups) ...[
-                        _LineBelow(
+                        LineBelow(
                           child: LocationGroupHeader(
                             name: group.location.name,
                             color: group.location.color,
@@ -127,7 +129,7 @@ class WeekTimeline extends StatelessWidget {
                           ),
                         ),
                         for (final row in group.rows)
-                          _LineBelow(
+                          LineBelow(
                             child: _flashIfFocused(
                               context,
                               row,
@@ -347,21 +349,6 @@ class _Columns extends StatelessWidget {
             ),
           ),
       ],
-    );
-  }
-}
-
-/// [child] with the grid's line under it.
-class _LineBelow extends StatelessWidget {
-  const new({required this.child});
-
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: BoxDecoration(border: Border(bottom: _gridLine(context))),
-      child: child,
     );
   }
 }

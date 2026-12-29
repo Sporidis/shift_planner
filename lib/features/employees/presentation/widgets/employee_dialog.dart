@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:shift_planner/core/theme/app_constants.dart';
 import 'package:shift_planner/core/theme/app_tokens.dart';
+import 'package:shift_planner/core/widgets/app_dialog_frame.dart';
 import 'package:shift_planner/features/employees/domain/entities/person.dart';
 import 'package:shift_planner/features/employees/presentation/employee_draft.dart';
 import 'package:shift_planner/features/locations/domain/entities/location.dart';
+import 'package:shift_planner/features/locations/domain/location_order.dart';
 
 /// Opens the employee dialog on top of the page. Gives back what the
 /// manager chose, or `null` when they cancel. Doing it is the page's job.
@@ -118,11 +120,7 @@ class _EmployeeDialogState extends State<EmployeeDialog> {
 
   /// Homes in the order the app shows locations: shops by name, then the
   /// bakehouse.
-  List<Location> get _homes =>
-      widget.locations.values.toList()..sort((first, second) {
-        if (first.isShop != second.isShop) return first.isShop ? -1 : 1;
-        return first.name.compareTo(second.name);
-      });
+  List<Location> get _homes => locationsInOrder(widget.locations.values);
 
   @override
   Widget build(BuildContext context) {
@@ -133,7 +131,6 @@ class _EmployeeDialogState extends State<EmployeeDialog> {
       child: Text(_draft.isNew ? 'Add employee' : 'Save'),
     );
     final form = _form(context);
-    final isWide = MediaQuery.sizeOf(context).width >= AppBreakpoints.wide;
     // Only someone on the staff can be archived: not a new person, and not
     // someone archived already (the archived list restores them).
     final personId = widget.draft.personId;
@@ -141,110 +138,24 @@ class _EmployeeDialogState extends State<EmployeeDialog> {
         ? null
         : () => Navigator.maybePop(context, ArchiveEmployeeChoice(personId));
 
-    if (!isWide) {
-      return Dialog.fullscreen(
-        child: Scaffold(
-          appBar: AppBar(
-            leading: IconButton(
-              tooltip: 'Close',
-              icon: const Icon(Icons.close),
-              onPressed: () => Navigator.maybePop(context),
-            ),
-            title: Text(title),
-            actions: [
-              if (onArchive != null)
-                IconButton(
-                  key: EmployeeDialog.archiveKey,
-                  tooltip: 'Archive',
-                  onPressed: onArchive,
-                  icon: const Icon(Icons.archive_outlined),
-                ),
-              Padding(
-                padding: const EdgeInsets.only(right: AppSpace.s3),
-                child: saveButton,
-              ),
-            ],
-          ),
-          body: ListView(
-            padding: const EdgeInsets.all(AppSpace.s4),
-            children: [form],
-          ),
-        ),
-      );
-    }
-
-    return Dialog(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 480),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpace.s6,
-                AppSpace.s3,
-                AppSpace.s3,
-                AppSpace.s3,
-              ),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Semantics(
-                      header: true,
-                      child: Text(
-                        title,
-                        style: Theme.of(context).textTheme.titleMedium,
-                      ),
-                    ),
-                  ),
-                  IconButton(
-                    tooltip: 'Close',
-                    icon: const Icon(Icons.close),
-                    onPressed: () => Navigator.maybePop(context),
-                  ),
-                ],
-              ),
-            ),
-            const Divider(height: 1),
-            Flexible(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.all(AppSpace.s6),
-                child: form,
-              ),
-            ),
-            const Divider(height: 1),
-            Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppSpace.s4,
-                vertical: AppSpace.s3,
-              ),
-              child: Row(
-                spacing: AppSpace.s2,
-                children: [
-                  // Away from Save, so it isn't hit by mistake.
-                  if (onArchive != null)
-                    TextButton.icon(
-                      key: EmployeeDialog.archiveKey,
-                      onPressed: onArchive,
-                      style: TextButton.styleFrom(
-                        foregroundColor: Theme.of(context).colorScheme.error,
-                      ),
-                      icon: const Icon(Icons.archive_outlined),
-                      label: const Text('Archive'),
-                    ),
-                  const Spacer(),
-                  TextButton(
-                    onPressed: () => Navigator.maybePop(context),
-                    child: const Text('Cancel'),
-                  ),
-                  saveButton,
-                ],
-              ),
-            ),
-          ],
-        ),
+    return AppDialogFrame(
+      title: title,
+      width: 480,
+      wideBody: Padding(
+        padding: const EdgeInsets.all(AppSpace.s6),
+        child: form,
       ),
+      phoneBody: form,
+      saveButton: saveButton,
+      dangerAction: onArchive == null
+          ? null
+          : DialogDangerAction(
+              key: EmployeeDialog.archiveKey,
+              label: 'Archive',
+              tooltip: 'Archive',
+              icon: Icons.archive_outlined,
+              onPressed: onArchive,
+            ),
     );
   }
 

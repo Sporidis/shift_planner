@@ -211,6 +211,8 @@ final class EmployeeDraft {
   );
 }
 
-/// "24" for whole hours, "24.5" otherwise.
+/// "24" for whole hours, otherwise the hours exactly as stored, e.g.
+/// "24.25". Not hoursLabel, which rounds to one decimal for reading: in a
+/// field to edit, rounding would quietly change the contract.
 String _hoursText(double hours) =>
     hours == hours.roundToDouble() ? '${hours.round()}' : '$hours';

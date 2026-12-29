@@ -5,6 +5,7 @@ import 'package:shift_planner/features/locations/domain/entities/location.dart';
 import 'package:shift_planner/features/locations/domain/entities/opening_hours.dart';
 import 'package:shift_planner/features/schedule/domain/entities/absence.dart';
 import 'package:shift_planner/features/schedule/domain/entities/shift.dart';
+import 'package:shift_planner/features/schedule/domain/week_hours.dart';
 
 @immutable
 final class ScheduleContext {
@@ -50,11 +51,7 @@ final class ScheduleContext {
   /// context: they are judged with their own week.
   Iterable<Shift> get shiftsInWeek {
     final start = weekStart;
-    if (start == null) return shifts;
-    final end = DateTime(start.year, start.month, start.day + 7);
-    return shifts.where(
-      (shift) => !shift.start.isBefore(start) && shift.start.isBefore(end),
-    );
+    return start == null ? shifts : shiftsStartingInWeek(shifts, start);
   }
 
   /// This context with [shift] in it: replacing the shift with the same id,

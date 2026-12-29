@@ -153,6 +153,9 @@ final class DraftCheck {
 /// the shift as it will be saved. Keeps what is about that shift, plus this
 /// person going over their contract: the week's other problems are not the
 /// dialog's business.
+///
+/// Runs often, on every move of the time slider: so it checks that one
+/// shift, not every shift of the week, and only then the week rules.
 DraftCheck checkDraft(
   ShiftDraft draft,
   ScheduleContext context,
@@ -168,11 +171,12 @@ DraftCheck checkDraft(
     joined.shift,
     replacing: joined.replacedIds,
   );
-  final week = engine.checkWeek(checkedContext);
-
   return DraftCheck(
     [
-      for (final violation in week)
+      ...engine.checkShift(joined.shift, checkedContext),
+      // From the week rules, the same as before: what is about this shift,
+      // and this person going over their contract.
+      for (final violation in engine.checkWeekRules(checkedContext))
         if (violation.shiftId == joined.shift.id ||
             (violation.rule == RuleId.overContract &&
                 violation.personId == draft.personId))

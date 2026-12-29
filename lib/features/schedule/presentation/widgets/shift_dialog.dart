@@ -2,8 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:shift_planner/core/theme/app_constants.dart';
 import 'package:shift_planner/core/theme/app_tokens.dart';
+import 'package:shift_planner/core/utils/hours.dart';
+import 'package:shift_planner/core/widgets/app_dialog_frame.dart';
 import 'package:shift_planner/features/employees/domain/entities/person.dart';
 import 'package:shift_planner/features/locations/domain/entities/location.dart';
+import 'package:shift_planner/features/locations/domain/location_order.dart';
 import 'package:shift_planner/features/schedule/domain/entities/joined_shift.dart';
 import 'package:shift_planner/features/schedule/domain/rules/rule_violation.dart';
 import 'package:shift_planner/features/schedule/domain/rules/rules_engine.dart';
@@ -13,7 +16,6 @@ import 'package:shift_planner/features/schedule/presentation/schedule_labels.dar
 import 'package:shift_planner/features/schedule/presentation/shift_choices.dart';
 import 'package:shift_planner/features/schedule/presentation/shift_draft.dart';
 import 'package:shift_planner/features/schedule/presentation/shift_fixes.dart';
-import 'package:shift_planner/features/schedule/presentation/week_grid.dart';
 import 'package:shift_planner/features/schedule/presentation/widgets/day_picker.dart';
 import 'package:shift_planner/features/schedule/presentation/widgets/day_strip_view.dart';
 import 'package:shift_planner/features/schedule/presentation/widgets/person_picker.dart';
@@ -88,9 +90,76 @@ class ShiftDialog extends StatefulWidget {
 class _ShiftDialogState extends State<ShiftDialog> {
   late ShiftDraft _draft = widget.draft;
 
+  // What the dialog shows, worked out from the draft. Kept here and worked
+  // out again only when the draft changes, not on every frame: dragging
+  // the time slider rebuilds the dialog many times a second.
+  late DraftCheck _check;
+  late DayStrip _dayStrip;
+  late List<PersonChoice> _personChoices;
+  late List<DayChoice> _dayChoices;
+
+  /// The fixes found so far for each of [_check]'s violations: finding one
+  /// runs the rules again, so each is looked for once.
+  final _fixesByViolation = <RuleViolation, List<ShiftFix>>{};
+
   ScheduleContext get _schedule => widget.schedule;
 
-  void _update(ShiftDraft draft) => setState(() => _draft = draft);
+  @override
+  void initState() {
+    super.initState();
+    _workOut(previous: null);
+  }
+
+  void _update(ShiftDraft draft) {
+    if (draft == _draft) return;
+    final previous = _draft;
+    setState(() {
+      _draft = draft;
+      _workOut(previous: previous);
+    });
+  }
+
+  /// Works out what depends on the draft again. The choices only depend on
+  /// part of it, so moving the time leaves them as they are.
+  void _workOut({required ShiftDraft? previous}) {
+    _check = checkDraft(_draft, _schedule, widget.rules);
+    _dayStrip = buildDayStrip(_check);
+    _fixesByViolation.clear();
+
+    if (previous == null ||
+        previous.day != _draft.day ||
+        previous.locationId != _draft.locationId) {
+      _personChoices = personChoices(
+        schedule: _schedule,
+        day: _draft.day,
+        locationId: _draft.locationId,
+      );
+    }
+    // Without a week to plan in, the days follow the draft's day.
+    final daysFollowDraft = _schedule.weekStart == null;
+    if (previous == null ||
+        previous.personId != _draft.personId ||
+        previous.locationId != _draft.locationId ||
+        (daysFollowDraft && previous.day != _draft.day)) {
+      _dayChoices = dayChoices(
+        schedule: _schedule,
+        personId: _draft.personId,
+        locationId: _draft.locationId,
+        days: _weekDays,
+      );
+    }
+  }
+
+  List<ShiftFix> _fixesOf(RuleViolation violation) =>
+      _fixesByViolation.putIfAbsent(
+        violation,
+        () => fixesFor(
+          violation,
+          draft: _draft,
+          schedule: _schedule,
+          engine: widget.rules,
+        ),
+      );
 
   /// A new person keeps the location, unless it doesn't suit their job:
   /// then it becomes their home location.
@@ -110,30 +179,20 @@ class _ShiftDialogState extends State<ShiftDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final check = checkDraft(_draft, _schedule, widget.rules);
-    final isWide = MediaQuery.sizeOf(context).width >= AppBreakpoints.wide;
+    final check = _check;
 
     final form = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: AppSpace.s4,
       children: [
         PersonPicker(
-          choices: personChoices(
-            schedule: _schedule,
-            day: _draft.day,
-            locationId: _draft.locationId,
-          ),
+          choices: _personChoices,
           personId: _draft.personId,
           dayLabel: DateFormat('EEEE d').format(_draft.day),
           onChanged: _choosePerson,
         ),
         DayPicker(
-          choices: dayChoices(
-            schedule: _schedule,
-            personId: _draft.personId,
-            locationId: _draft.locationId,
-            days: _weekDays,
-          ),
+          choices: _dayChoices,
           day: _draft.day,
           onChanged: (day) => _update(_draft.copyWith(day: day)),
         ),
@@ -153,12 +212,8 @@ class _ShiftDialogState extends State<ShiftDialog> {
     );
     final review = _Review(
       check: check,
-      fixesOf: (violation) => fixesFor(
-        violation,
-        draft: _draft,
-        schedule: _schedule,
-        engine: widget.rules,
-      ),
+      dayStrip: _dayStrip,
+      fixesOf: _fixesOf,
       onFix: _update,
     );
     final saveButton = FilledButton(
@@ -176,23 +231,59 @@ class _ShiftDialogState extends State<ShiftDialog> {
     final onDelete = shiftId == null
         ? null
         : () => Navigator.maybePop(context, DeleteShiftChoice(shiftId));
-    return isWide
-        ? _WideLayout(
-            title: title,
-            form: form,
-            review: review,
-            footNote: _footNote(check),
-            saveButton: saveButton,
-            onDelete: onDelete,
-          )
-        : _FullScreenLayout(
-            title: title,
-            form: form,
-            review: review,
-            footNote: _footNote(check),
-            saveButton: saveButton,
-            onDelete: onDelete,
-          );
+    return AppDialogFrame(
+      title: title,
+      width: 800,
+      // The form and the day side by side.
+      wideBody: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: 320,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpace.s6,
+                AppSpace.s5,
+                AppSpace.s4,
+                AppSpace.s6,
+              ),
+              child: form,
+            ),
+          ),
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpace.s4,
+                AppSpace.s5,
+                AppSpace.s6,
+                AppSpace.s6,
+              ),
+              child: review,
+            ),
+          ),
+        ],
+      ),
+      // The form, then the day under it.
+      phoneBody: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          form,
+          const Divider(height: AppSpace.s8),
+          review,
+        ],
+      ),
+      footNote: _footNote(check),
+      saveButton: saveButton,
+      dangerAction: onDelete == null
+          ? null
+          : DialogDangerAction(
+              key: ShiftDialog.deleteButtonKey,
+              label: 'Delete',
+              tooltip: 'Delete shift',
+              icon: Icons.delete_outline,
+              onPressed: onDelete,
+            ),
+    );
   }
 
   /// Monday to Sunday of the week the dialog plans in.
@@ -233,226 +324,20 @@ String _footNote(DraftCheck check) {
       '${hoursLabel(person.contractHours)} h';
 }
 
-/// The form and the day side by side, in a dialog.
-class _WideLayout extends StatelessWidget {
-  const new({
-    required this.title,
-    required this.form,
-    required this.review,
-    required this.footNote,
-    required this.saveButton,
-    this.onDelete,
-  });
-
-  /// "New shift" or "Edit shift".
-  final String title;
-  final Widget form;
-  final Widget review;
-  final String footNote;
-  final Widget saveButton;
-
-  /// Deletes the shift; `null` for a new one, which has nothing to delete.
-  final VoidCallback? onDelete;
-
-  @override
-  Widget build(BuildContext context) {
-    return Dialog(
-      // A fixed width, not AlertDialog's measuring: the day strip inside
-      // uses LayoutBuilders, which can't be measured in advance.
-      child: SizedBox(
-        width: 800,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpace.s6,
-                AppSpace.s3,
-                AppSpace.s3,
-                AppSpace.s3,
-              ),
-              child: _TitleBar(title),
-            ),
-            const Divider(height: 1),
-            Flexible(
-              child: SingleChildScrollView(
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    SizedBox(
-                      width: 320,
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(
-                          AppSpace.s6,
-                          AppSpace.s5,
-                          AppSpace.s4,
-                          AppSpace.s6,
-                        ),
-                        child: form,
-                      ),
-                    ),
-                    Expanded(
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(
-                          AppSpace.s4,
-                          AppSpace.s5,
-                          AppSpace.s6,
-                          AppSpace.s6,
-                        ),
-                        child: review,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            const Divider(height: 1),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpace.s6,
-                AppSpace.s3,
-                AppSpace.s4,
-                AppSpace.s3,
-              ),
-              child: Row(
-                spacing: AppSpace.s2,
-                children: [
-                  if (onDelete case final onDelete?)
-                    TextButton.icon(
-                      key: ShiftDialog.deleteButtonKey,
-                      onPressed: onDelete,
-                      style: TextButton.styleFrom(
-                        foregroundColor: Theme.of(context).colorScheme.error,
-                      ),
-                      icon: const Icon(Icons.delete_outline),
-                      label: const Text('Delete'),
-                    ),
-                  Expanded(child: _FootNote(footNote)),
-                  TextButton(
-                    onPressed: () => Navigator.maybePop(context),
-                    child: const Text('Cancel'),
-                  ),
-                  saveButton,
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// The form, then the day under it, full screen: for phones. Save sits in
-/// the top bar, as Material does for full-screen dialogs.
-class _FullScreenLayout extends StatelessWidget {
-  const new({
-    required this.title,
-    required this.form,
-    required this.review,
-    required this.footNote,
-    required this.saveButton,
-    this.onDelete,
-  });
-
-  /// "New shift" or "Edit shift".
-  final String title;
-  final Widget form;
-  final Widget review;
-  final String footNote;
-  final Widget saveButton;
-
-  /// Deletes the shift; `null` for a new one, which has nothing to delete.
-  final VoidCallback? onDelete;
-
-  @override
-  Widget build(BuildContext context) {
-    return Dialog.fullscreen(
-      child: Scaffold(
-        appBar: AppBar(
-          leading: IconButton(
-            tooltip: 'Close',
-            icon: const Icon(Icons.close),
-            onPressed: () => Navigator.maybePop(context),
-          ),
-          title: Text(title),
-          actions: [
-            if (onDelete case final onDelete?)
-              IconButton(
-                key: ShiftDialog.deleteButtonKey,
-                tooltip: 'Delete shift',
-                onPressed: onDelete,
-                icon: const Icon(Icons.delete_outline),
-              ),
-            Padding(
-              padding: const EdgeInsets.only(right: AppSpace.s3),
-              child: saveButton,
-            ),
-          ],
-        ),
-        body: ListView(
-          padding: const EdgeInsets.all(AppSpace.s4),
-          children: [
-            form,
-            const Divider(height: AppSpace.s8),
-            review,
-            const SizedBox(height: AppSpace.s4),
-            _FootNote(footNote),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// The dialog's [title] and a close button.
-class _TitleBar extends StatelessWidget {
-  const new(this.title);
-
-  final String title;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Expanded(
-          child: Semantics(
-            header: true,
-            child: Text(title, style: Theme.of(context).textTheme.titleMedium),
-          ),
-        ),
-        IconButton(
-          tooltip: 'Close',
-          icon: const Icon(Icons.close),
-          onPressed: () => Navigator.maybePop(context),
-        ),
-      ],
-    );
-  }
-}
-
-class _FootNote extends StatelessWidget {
-  const new(this.text);
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    return Text(
-      text,
-      style: Theme.of(context).textTheme.bodySmall
-          ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
-    );
-  }
-}
-
 /// What the manager needs to decide: the day at that location, what the
 /// rules say, and whether it joins a shift.
 class _Review extends StatelessWidget {
-  const new({required this.check, required this.fixesOf, required this.onFix});
+  const new({
+    required this.check,
+    required this.dayStrip,
+    required this.fixesOf,
+    required this.onFix,
+  });
 
   final DraftCheck check;
+
+  /// The day at that location, worked out from [check].
+  final DayStrip dayStrip;
 
   /// The fixes for one of [check]'s violations.
   final List<ShiftFix> Function(RuleViolation violation) fixesOf;
@@ -478,7 +363,7 @@ class _Review extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: AppSpace.s3,
       children: [
-        DayStripView(strip: buildDayStrip(check)),
+        DayStripView(strip: dayStrip),
         RuleMessageList(messages: messages),
         if (check.joined.isJoined && check.canSave)
           _Note(

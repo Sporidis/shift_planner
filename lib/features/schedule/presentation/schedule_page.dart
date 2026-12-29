@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shift_planner/core/result.dart';
 import 'package:shift_planner/core/theme/app_constants.dart';
+import 'package:shift_planner/core/widgets/load_error.dart';
 import 'package:shift_planner/features/employees/domain/entities/person.dart';
 import 'package:shift_planner/features/schedule/domain/entities/joined_shift.dart';
 import 'package:shift_planner/features/schedule/domain/entities/shift.dart';
@@ -306,7 +307,12 @@ class _WeekBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (grid.hasError) return _LoadError(onRetry: onRetry);
+    if (grid.hasError) {
+      return LoadError(
+        message: "This week couldn't be loaded.",
+        onRetry: onRetry,
+      );
+    }
 
     // While another week loads, the last one stays visible: no flash of a
     // spinner on every click of an arrow.
@@ -321,30 +327,6 @@ class _WeekBody extends StatelessWidget {
       onShiftTap: onShiftTap,
       onAddShift: onAddShift,
       focus: focus,
-    );
-  }
-}
-
-/// Says the week could not be loaded, with a way to try again.
-class _LoadError extends StatelessWidget {
-  const new({required this.onRetry});
-
-  final VoidCallback onRetry;
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        spacing: AppSpace.s3,
-        children: [
-          Text(
-            "This week couldn't be loaded.",
-            style: Theme.of(context).textTheme.titleMedium,
-          ),
-          OutlinedButton(onPressed: onRetry, child: const Text('Try again')),
-        ],
-      ),
     );
   }
 }

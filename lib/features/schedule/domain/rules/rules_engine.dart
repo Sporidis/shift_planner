@@ -43,6 +43,12 @@ final class RulesEngine {
   /// For the issues panel: everything wrong in the week.
   List<RuleViolation> checkWeek(ScheduleContext context) => [
     for (final shift in context.shiftsInWeek) ...checkShift(shift, context),
+    ...checkWeekRules(context),
+  ];
+
+  /// Only the rules about the week as a whole, like contract hours and
+  /// coverage: for the shift dialog, which checks its one shift itself.
+  List<RuleViolation> checkWeekRules(ScheduleContext context) => [
     for (final rule in weekRules) ...rule.check(context),
   ];
 }

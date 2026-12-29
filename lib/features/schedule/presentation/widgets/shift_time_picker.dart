@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:shift_planner/core/theme/app_constants.dart';
 import 'package:shift_planner/core/utils/dates.dart';
-import 'package:shift_planner/features/schedule/presentation/schedule_labels.dart';
+import 'package:shift_planner/core/utils/hours.dart';
 import 'package:shift_planner/features/schedule/presentation/timeline_axis.dart';
 
 /// When the shift starts and ends: a slider with two handles along the

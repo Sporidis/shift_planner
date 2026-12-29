@@ -10,6 +10,9 @@ class AuthNotifier extends Notifier<Session?> {
   @override
   Session? build() => null;
 
+  // A named action, like signOut: callers say what happens, not which
+  // field changes. A setter would read as `auth.session = ...`.
+  // ignore: use_setters_to_change_properties
   void signIn(Session session) => state = session;
   void signInAsManager() => signIn(const Session.manager());
   void signInAsEmployee(String personId) => signIn(Session.employee(personId));

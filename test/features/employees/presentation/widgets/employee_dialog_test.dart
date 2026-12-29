@@ -35,8 +35,14 @@ const _locations = {
 
 /// What the dialog gave back, once it closed.
 class _Outcome {
-  EmployeeDraft? saved;
+  EmployeeDialogChoice? choice;
   bool closed = false;
+
+  /// The filled-in form, when the manager chose to save.
+  EmployeeDraft? get saved => switch (choice) {
+    SaveEmployeeChoice(:final draft) => draft,
+    _ => null,
+  };
 }
 
 void main() {
@@ -60,7 +66,7 @@ void main() {
             builder: (context) => TextButton(
               onPressed: () async {
                 outcome
-                  ..saved = await showEmployeeDialog(
+                  ..choice = await showEmployeeDialog(
                     context,
                     draft: draft,
                     locations: _locations,
@@ -196,6 +202,42 @@ void main() {
       );
       expect(lead.onChanged, isNotNull);
       expect(find.text('Lead of Bakehouse'), findsOneWidget);
+    });
+  });
+
+  group('archive', () {
+    testWidgets('is not offered for a new employee', (tester) async {
+      await openDialog(tester);
+
+      expect(find.byKey(EmployeeDialog.archiveKey), findsNothing);
+    });
+
+    testWidgets('is not offered for someone archived already', (tester) async {
+      await openDialog(
+        tester,
+        EmployeeDraft.of(_tom.archive(DateTime(2026, 12)), isLead: false),
+      );
+
+      expect(find.byKey(EmployeeDialog.archiveKey), findsNothing);
+    });
+
+    testWidgets('gives back who to archive', (tester) async {
+      final outcome = await openDialog(
+        tester,
+        EmployeeDraft.of(_tom, isLead: true),
+      );
+
+      await tester.tap(find.byKey(EmployeeDialog.archiveKey));
+      await tester.pumpAndSettle();
+
+      expect(
+        outcome.choice,
+        isA<ArchiveEmployeeChoice>().having(
+          (choice) => choice.personId,
+          'personId',
+          'tom',
+        ),
+      );
     });
   });
 

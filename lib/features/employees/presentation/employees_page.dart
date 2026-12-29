@@ -8,8 +8,11 @@ import 'package:shift_planner/core/theme/app_tokens.dart';
 import 'package:shift_planner/core/theme/location_color.dart';
 import 'package:shift_planner/core/utils/dates.dart';
 import 'package:shift_planner/features/employees/domain/entities/person.dart';
+import 'package:shift_planner/features/employees/domain/use_cases/archive_employee.dart';
+import 'package:shift_planner/features/employees/domain/use_cases/restore_employee.dart';
 import 'package:shift_planner/features/employees/domain/use_cases/save_employee.dart';
 import 'package:shift_planner/features/employees/presentation/employee_draft.dart';
+import 'package:shift_planner/features/employees/presentation/providers/archive_employee_providers.dart';
 import 'package:shift_planner/features/employees/presentation/providers/people_providers.dart';
 import 'package:shift_planner/features/employees/presentation/providers/save_employee_provider.dart';
 import 'package:shift_planner/features/employees/presentation/widgets/employee_dialog.dart';
@@ -86,8 +89,8 @@ class EmployeesPage extends ConsumerWidget {
     );
   }
 
-  /// Opens the employee dialog for [draft], saves what it gives back, and
-  /// says how that went.
+  /// Opens the employee dialog for [draft], does what the manager chose
+  /// there, and says how that went.
   Future<void> _open(
     BuildContext context,
     WidgetRef ref,
@@ -96,18 +99,35 @@ class EmployeesPage extends ConsumerWidget {
   ) async {
     // Taken before the wait: the page may be rebuilt meanwhile.
     final messenger = ScaffoldMessenger.of(context);
-    final saveEmployee = ref.read(saveEmployeeProvider);
 
-    final filledIn = await showEmployeeDialog(
+    final choice = await showEmployeeDialog(
       context,
       draft: draft,
       locations: staff.locationsById,
       people: staff.peopleById,
     );
-    final person = filledIn?.toPerson();
-    if (filledIn == null || person == null) return;
+    switch (choice) {
+      case null:
+        return;
+      case SaveEmployeeChoice(draft: final filledIn):
+        await _save(messenger, ref, staff, filledIn);
+      case ArchiveEmployeeChoice(:final personId):
+        final person = staff.peopleById[personId];
+        if (person != null) await _archive(messenger, ref, staff, person);
+    }
+  }
 
-    final result = await saveEmployee(
+  /// Saves [filledIn] and says so.
+  Future<void> _save(
+    ScaffoldMessengerState messenger,
+    WidgetRef ref,
+    _Staff staff,
+    EmployeeDraft filledIn,
+  ) async {
+    final person = filledIn.toPerson();
+    if (person == null) return;
+
+    final result = await ref.read(saveEmployeeProvider)(
       SaveEmployeeInput(
         person,
         isNew: filledIn.isNew,
@@ -122,6 +142,54 @@ class EmployeesPage extends ConsumerWidget {
           Ok() => 'Saved ${person.fullName}.',
           Err() => "${person.fullName} couldn't be saved. Try again.",
         }),
+      ),
+    );
+  }
+
+  /// Archives [person] right away, with an Undo in the snack bar instead of
+  /// an "Are you sure?" first, like deleting a shift.
+  Future<void> _archive(
+    ScaffoldMessengerState messenger,
+    WidgetRef ref,
+    _Staff staff,
+    Person person,
+  ) async {
+    final result = await ref.read(archiveEmployeeProvider)(
+      ArchiveEmployeeInput(person, locations: staff.locations),
+    );
+    final archived = switch (result) {
+      Ok(:final value) => value,
+      Err() => null,
+    };
+    if (archived == null) {
+      messenger.showSnackBar(
+        SnackBar(content: Text("${person.fullName} couldn't be archived.")),
+      );
+      return;
+    }
+
+    // Read now, not when Undo is tapped: by then the page may be gone.
+    final restoreEmployee = ref.read(restoreEmployeeProvider);
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text('Archived ${person.fullName}.'),
+        action: SnackBarAction(
+          label: 'Undo',
+          // The locations as they are after archiving: what they led has no
+          // lead now, so they get it back.
+          onPressed: () => restoreEmployee(
+            RestoreEmployeeInput(
+              archived,
+              locations: [
+                for (final location in staff.locations)
+                  if (archived.ledLocationIds.contains(location.id))
+                    location.removeLead()
+                  else
+                    location,
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }

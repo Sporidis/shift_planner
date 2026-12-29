@@ -4,8 +4,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shift_planner/core/theme/app_theme.dart';
 import 'package:shift_planner/core/theme/location_color.dart';
 import 'package:shift_planner/features/employees/domain/entities/person.dart';
+import 'package:shift_planner/features/employees/domain/use_cases/archive_employee.dart';
+import 'package:shift_planner/features/employees/domain/use_cases/restore_employee.dart';
 import 'package:shift_planner/features/employees/domain/use_cases/save_employee.dart';
 import 'package:shift_planner/features/employees/presentation/employees_page.dart';
+import 'package:shift_planner/features/employees/presentation/providers/archive_employee_providers.dart';
 import 'package:shift_planner/features/employees/presentation/providers/people_providers.dart';
 import 'package:shift_planner/features/employees/presentation/providers/save_employee_provider.dart';
 import 'package:shift_planner/features/employees/presentation/widgets/employee_dialog.dart';
@@ -62,6 +65,7 @@ const _locations = [
 
 void main() {
   late RecordingPersonRepository people;
+  late RecordingLocationRepository locations;
 
   Future<void> pumpPage(WidgetTester tester, {List<Person>? staff}) async {
     tester.view
@@ -70,6 +74,7 @@ void main() {
     addTearDown(tester.view.reset);
 
     people = RecordingPersonRepository();
+    locations = RecordingLocationRepository();
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
@@ -81,9 +86,19 @@ void main() {
           saveEmployeeProvider.overrideWithValue(
             SaveEmployee(
               people: people,
-              locations: RecordingLocationRepository(),
+              locations: locations,
               newId: () => 'new-id',
             ),
+          ),
+          archiveEmployeeProvider.overrideWithValue(
+            ArchiveEmployee(
+              people: people,
+              locations: locations,
+              now: () => DateTime(2026, 12, 28),
+            ),
+          ),
+          restoreEmployeeProvider.overrideWithValue(
+            RestoreEmployee(people: people, locations: locations),
           ),
         ],
         child: MaterialApp(
@@ -204,5 +219,33 @@ void main() {
       tester.widget<CheckboxListTile>(find.byKey(EmployeeDialog.leadKey)).value,
       isTrue,
     );
+  });
+
+  group('archiving', () {
+    Future<void> archiveTom(WidgetTester tester) async {
+      await pumpPage(tester);
+      await tester.tap(find.text('Tom Peeters'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(EmployeeDialog.archiveKey));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('archives someone, and ends their lead', (tester) async {
+      await archiveTom(tester);
+
+      expect(people.archived.single.id, 'tom');
+      expect(locations.leadChanges, [(locationId: 'gent', personId: null)]);
+      expect(find.text('Archived Tom Peeters.'), findsOneWidget);
+    });
+
+    testWidgets('can be undone, lead included', (tester) async {
+      await archiveTom(tester);
+
+      await tester.tap(find.text('Undo'));
+      await tester.pumpAndSettle();
+
+      expect(people.restored, ['tom']);
+      expect(locations.leadChanges.last, (locationId: 'gent', personId: 'tom'));
+    });
   });
 }

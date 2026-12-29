@@ -5,19 +5,39 @@ import 'package:shift_planner/features/employees/domain/entities/person.dart';
 import 'package:shift_planner/features/employees/presentation/employee_draft.dart';
 import 'package:shift_planner/features/locations/domain/entities/location.dart';
 
-/// Opens the employee dialog on top of the page. Gives back the filled-in
-/// form when the manager saves it, `null` when they cancel. Saving it is
-/// the page's job.
-Future<EmployeeDraft?> showEmployeeDialog(
+/// Opens the employee dialog on top of the page. Gives back what the
+/// manager chose, or `null` when they cancel. Doing it is the page's job.
+Future<EmployeeDialogChoice?> showEmployeeDialog(
   BuildContext context, {
   required EmployeeDraft draft,
   required Map<String, Location> locations,
   required Map<String, Person> people,
-}) => showDialog<EmployeeDraft>(
+}) => showDialog<EmployeeDialogChoice>(
   context: context,
   builder: (_) =>
       EmployeeDialog(draft: draft, locations: locations, people: people),
 );
+
+/// What the manager chose in the employee dialog. Sealed, so the page has
+/// to handle every choice.
+sealed class EmployeeDialogChoice {
+  const new();
+}
+
+/// Save the form as it was filled in.
+final class SaveEmployeeChoice extends EmployeeDialogChoice {
+  const new(this.draft);
+
+  final EmployeeDraft draft;
+}
+
+/// Archive the person with [personId]: off the staff, but kept in old
+/// weeks.
+final class ArchiveEmployeeChoice extends EmployeeDialogChoice {
+  const new(this.personId);
+
+  final String personId;
+}
 
 /// Add or edit an employee: their name, job, home, contract hours, whether
 /// they are a student, and whether they lead their home.
@@ -36,6 +56,7 @@ class EmployeeDialog extends StatefulWidget {
   static const saveButtonKey = Key('employee-dialog-save');
   static const homeKey = Key('employee-dialog-home');
   static const leadKey = Key('employee-dialog-lead');
+  static const archiveKey = Key('employee-dialog-archive');
 
   /// What the form starts with: empty for a new employee, their details
   /// to edit one.
@@ -92,7 +113,7 @@ class _EmployeeDialogState extends State<EmployeeDialog> {
       setState(() => _triedToSave = true);
       return;
     }
-    Navigator.maybePop(context, _draft);
+    Navigator.maybePop(context, SaveEmployeeChoice(_draft));
   }
 
   /// Homes in the order the app shows locations: shops by name, then the
@@ -113,6 +134,12 @@ class _EmployeeDialogState extends State<EmployeeDialog> {
     );
     final form = _form(context);
     final isWide = MediaQuery.sizeOf(context).width >= AppBreakpoints.wide;
+    // Only someone on the staff can be archived: not a new person, and not
+    // someone archived already (the archived list restores them).
+    final personId = widget.draft.personId;
+    final onArchive = personId == null || widget.draft.archivedAt != null
+        ? null
+        : () => Navigator.maybePop(context, ArchiveEmployeeChoice(personId));
 
     if (!isWide) {
       return Dialog.fullscreen(
@@ -125,6 +152,13 @@ class _EmployeeDialogState extends State<EmployeeDialog> {
             ),
             title: Text(title),
             actions: [
+              if (onArchive != null)
+                IconButton(
+                  key: EmployeeDialog.archiveKey,
+                  tooltip: 'Archive',
+                  onPressed: onArchive,
+                  icon: const Icon(Icons.archive_outlined),
+                ),
               Padding(
                 padding: const EdgeInsets.only(right: AppSpace.s3),
                 child: saveButton,
@@ -186,9 +220,20 @@ class _EmployeeDialogState extends State<EmployeeDialog> {
                 vertical: AppSpace.s3,
               ),
               child: Row(
-                mainAxisAlignment: MainAxisAlignment.end,
                 spacing: AppSpace.s2,
                 children: [
+                  // Away from Save, so it isn't hit by mistake.
+                  if (onArchive != null)
+                    TextButton.icon(
+                      key: EmployeeDialog.archiveKey,
+                      onPressed: onArchive,
+                      style: TextButton.styleFrom(
+                        foregroundColor: Theme.of(context).colorScheme.error,
+                      ),
+                      icon: const Icon(Icons.archive_outlined),
+                      label: const Text('Archive'),
+                    ),
+                  const Spacer(),
                   TextButton(
                     onPressed: () => Navigator.maybePop(context),
                     child: const Text('Cancel'),

@@ -66,7 +66,7 @@ Widget buildEmployeeDialogOpened(BuildContext context) {
         builder: (context) => FilledButton(
           onPressed: () async {
             final schedule = sampleSchedule();
-            final saved = await showEmployeeDialog(
+            final choice = await showEmployeeDialog(
               context,
               draft: const EmployeeDraft(homeLocationId: 'gent'),
               locations: schedule.locations,
@@ -75,11 +75,13 @@ Widget buildEmployeeDialogOpened(BuildContext context) {
             if (!context.mounted) return;
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
-                content: Text(switch (saved?.toPerson()) {
+                content: Text(switch (choice) {
                   null => 'Cancelled',
-                  final person =>
-                    'Saved ${person.fullName}'
-                        '${saved!.isLead ? ', as lead' : ''}',
+                  SaveEmployeeChoice(:final draft) =>
+                    'Saved ${draft.toPerson()?.fullName}'
+                        '${draft.isLead ? ', as lead' : ''}',
+                  ArchiveEmployeeChoice(:final personId) =>
+                    'Archived $personId',
                 }),
               ),
             );

@@ -1,5 +1,6 @@
 import 'package:intl/intl.dart';
 import 'package:shift_planner/core/utils/dates.dart';
+import 'package:shift_planner/core/utils/hours.dart';
 import 'package:shift_planner/features/employees/domain/entities/person.dart';
 import 'package:shift_planner/features/schedule/domain/entities/absence.dart';
 import 'package:shift_planner/features/schedule/domain/entities/joined_shift.dart';
@@ -13,12 +14,6 @@ import 'package:shift_planner/features/schedule/domain/rules/violation_detail.da
 // The words the schedule shows for the domain's values. Kept in one place,
 // so the domain stays free of display text and a translation later only
 // touches this file.
-
-/// "Sales" or "Baker", under a person's name.
-String jobLabel(JobFunction job) => switch (job) {
-  JobFunction.seller => 'Sales',
-  JobFunction.baker => 'Baker',
-};
 
 /// The reason on a hatched day, e.g. "Exam".
 String absenceLabel(AbsenceType type) => switch (type) {
@@ -208,11 +203,6 @@ String _times(Shift shift) =>
 
 /// "Tuesday 15".
 String _day(DateTime day) => DateFormat('EEEE d').format(day);
-
-/// "38" for whole hours, "37.5" otherwise.
-String hoursLabel(double hours) => hours == hours.roundToDouble()
-    ? hours.toStringAsFixed(0)
-    : hours.toStringAsFixed(1);
 
 /// "11 h", or "7.5 h" when it is not a whole hour.
 String _hours(Duration time) => '${hoursLabel(time.inMinutes / 60)} h';

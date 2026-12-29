@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:shift_planner/core/theme/app_constants.dart';
+import 'package:shift_planner/core/utils/hours.dart';
+import 'package:shift_planner/core/widgets/person_avatar.dart';
 import 'package:shift_planner/features/employees/domain/entities/person.dart';
-import 'package:shift_planner/features/schedule/presentation/schedule_labels.dart';
+import 'package:shift_planner/features/employees/presentation/employee_labels.dart';
 import 'package:shift_planner/features/schedule/presentation/shift_choices.dart';
-import 'package:shift_planner/features/schedule/presentation/widgets/person_avatar.dart';
 
 /// Who the shift is for: shows the chosen person and their week, and opens
 /// a searchable list grouped by who is free on the day. Full screen on a

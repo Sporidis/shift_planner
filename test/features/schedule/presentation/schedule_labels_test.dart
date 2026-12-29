@@ -12,25 +12,10 @@ import 'package:shift_planner/features/schedule/domain/rules/violation_detail.da
 import 'package:shift_planner/features/schedule/presentation/schedule_labels.dart';
 
 void main() {
-  group('hoursLabel', () {
-    test('drops .0 on whole hours', () {
-      expect(hoursLabel(38), '38');
-    });
-
-    test('keeps one decimal otherwise', () {
-      expect(hoursLabel(37.5), '37.5');
-    });
-  });
-
   test('counts the issues of a week', () {
     expect(issueCountLabel(0), 'No issues');
     expect(issueCountLabel(1), '1 issue');
     expect(issueCountLabel(3), '3 issues');
-  });
-
-  test('names both jobs', () {
-    expect(jobLabel(JobFunction.seller), 'Sales');
-    expect(jobLabel(JobFunction.baker), 'Baker');
   });
 
   test('gives every absence a short label', () {

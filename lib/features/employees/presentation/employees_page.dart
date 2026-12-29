@@ -7,25 +7,26 @@ import 'package:shift_planner/core/theme/app_constants.dart';
 import 'package:shift_planner/core/theme/app_tokens.dart';
 import 'package:shift_planner/core/theme/location_color.dart';
 import 'package:shift_planner/core/utils/dates.dart';
+import 'package:shift_planner/core/utils/hours.dart';
+import 'package:shift_planner/core/widgets/location_group_header.dart';
+import 'package:shift_planner/core/widgets/person_avatar.dart';
+import 'package:shift_planner/core/widgets/person_badge.dart';
 import 'package:shift_planner/core/widgets/pill_switch.dart';
 import 'package:shift_planner/features/employees/domain/entities/person.dart';
 import 'package:shift_planner/features/employees/domain/use_cases/archive_employee.dart';
 import 'package:shift_planner/features/employees/domain/use_cases/restore_employee.dart';
 import 'package:shift_planner/features/employees/domain/use_cases/save_employee.dart';
 import 'package:shift_planner/features/employees/presentation/employee_draft.dart';
+import 'package:shift_planner/features/employees/presentation/employee_labels.dart';
 import 'package:shift_planner/features/employees/presentation/providers/archive_employee_providers.dart';
 import 'package:shift_planner/features/employees/presentation/providers/people_providers.dart';
 import 'package:shift_planner/features/employees/presentation/providers/save_employee_provider.dart';
 import 'package:shift_planner/features/employees/presentation/widgets/employee_dialog.dart';
 import 'package:shift_planner/features/locations/domain/entities/location.dart';
+import 'package:shift_planner/features/locations/domain/location_order.dart';
 import 'package:shift_planner/features/locations/presentation/providers/location_providers.dart';
 import 'package:shift_planner/features/schedule/presentation/providers/selected_week_provider.dart';
 import 'package:shift_planner/features/schedule/presentation/providers/week_hours_provider.dart';
-import 'package:shift_planner/features/schedule/presentation/schedule_labels.dart';
-import 'package:shift_planner/features/schedule/presentation/week_grid.dart';
-import 'package:shift_planner/features/schedule/presentation/widgets/location_group_header.dart';
-import 'package:shift_planner/features/schedule/presentation/widgets/person_avatar.dart';
-import 'package:shift_planner/features/schedule/presentation/widgets/person_badge.dart';
 
 /// Everyone who works here, by home location, with a way to add someone
 /// and to edit anyone; and, on its own tab, who was archived, to restore

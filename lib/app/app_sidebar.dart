@@ -4,10 +4,10 @@ import 'package:shift_planner/core/theme/app_constants.dart';
 import 'package:shift_planner/core/theme/app_theme.dart';
 import 'package:shift_planner/core/theme/app_tokens.dart';
 import 'package:shift_planner/core/theme/theme_provider.dart';
+import 'package:shift_planner/core/widgets/person_avatar.dart';
 import 'package:shift_planner/core/widgets/pill_switch.dart';
 import 'package:shift_planner/features/auth/presentation/providers/signed_in_name_provider.dart';
 import 'package:shift_planner/features/auth/presentation/widgets/sign_out_button.dart';
-import 'package:shift_planner/features/schedule/presentation/widgets/person_avatar.dart';
 
 /// One place the sidebar and the bottom bar lead to.
 typedef AppDestination = ({

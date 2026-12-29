@@ -3,7 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shift_planner/core/theme/app_theme.dart';
 import 'package:shift_planner/core/theme/app_tokens.dart';
 import 'package:shift_planner/core/theme/location_color.dart';
-import 'package:shift_planner/features/schedule/presentation/widgets/location_group_header.dart';
+import 'package:shift_planner/core/widgets/location_group_header.dart';
 
 void main() {
   Future<void> pumpHeader(

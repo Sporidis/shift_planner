@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shift_planner/core/theme/app_theme.dart';
 import 'package:shift_planner/core/theme/location_color.dart';
+import 'package:shift_planner/core/widgets/person_badge.dart';
 import 'package:shift_planner/features/employees/domain/entities/person.dart';
 import 'package:shift_planner/features/employees/domain/use_cases/archive_employee.dart';
 import 'package:shift_planner/features/employees/domain/use_cases/restore_employee.dart';
@@ -15,7 +16,6 @@ import 'package:shift_planner/features/employees/presentation/widgets/employee_d
 import 'package:shift_planner/features/locations/domain/entities/location.dart';
 import 'package:shift_planner/features/locations/presentation/providers/location_providers.dart';
 import 'package:shift_planner/features/schedule/presentation/providers/week_hours_provider.dart';
-import 'package:shift_planner/features/schedule/presentation/widgets/person_badge.dart';
 
 import '../../../helpers/recording_location_repository.dart';
 import '../../../helpers/recording_person_repository.dart';

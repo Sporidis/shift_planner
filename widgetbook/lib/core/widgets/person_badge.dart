@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:shift_planner/core/theme/app_constants.dart';
 import 'package:shift_planner/core/theme/location_color.dart';
-import 'package:shift_planner/features/schedule/presentation/widgets/person_badge.dart';
+import 'package:shift_planner/core/widgets/person_badge.dart';
 import 'package:widgetbook_annotation/widgetbook_annotation.dart' as widgetbook;
 
 @widgetbook.UseCase(name: 'All badges', type: PersonBadge)

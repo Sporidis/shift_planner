@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:shift_planner/core/theme/app_constants.dart';
 import 'package:shift_planner/core/theme/app_tokens.dart';
+import 'package:shift_planner/core/utils/hours.dart';
 import 'package:shift_planner/features/employees/domain/entities/person.dart';
 import 'package:shift_planner/features/locations/domain/entities/location.dart';
+import 'package:shift_planner/features/locations/domain/location_order.dart';
 import 'package:shift_planner/features/schedule/domain/entities/joined_shift.dart';
 import 'package:shift_planner/features/schedule/domain/rules/rule_violation.dart';
 import 'package:shift_planner/features/schedule/domain/rules/rules_engine.dart';
@@ -13,7 +15,6 @@ import 'package:shift_planner/features/schedule/presentation/schedule_labels.dar
 import 'package:shift_planner/features/schedule/presentation/shift_choices.dart';
 import 'package:shift_planner/features/schedule/presentation/shift_draft.dart';
 import 'package:shift_planner/features/schedule/presentation/shift_fixes.dart';
-import 'package:shift_planner/features/schedule/presentation/week_grid.dart';
 import 'package:shift_planner/features/schedule/presentation/widgets/day_picker.dart';
 import 'package:shift_planner/features/schedule/presentation/widgets/day_strip_view.dart';
 import 'package:shift_planner/features/schedule/presentation/widgets/person_picker.dart';

@@ -4,6 +4,7 @@ import 'package:shift_planner/core/theme/app_tokens.dart';
 import 'package:shift_planner/features/employees/domain/entities/person.dart';
 import 'package:shift_planner/features/employees/presentation/employee_draft.dart';
 import 'package:shift_planner/features/locations/domain/entities/location.dart';
+import 'package:shift_planner/features/locations/domain/location_order.dart';
 
 /// Opens the employee dialog on top of the page. Gives back what the
 /// manager chose, or `null` when they cancel. Doing it is the page's job.
@@ -118,11 +119,7 @@ class _EmployeeDialogState extends State<EmployeeDialog> {
 
   /// Homes in the order the app shows locations: shops by name, then the
   /// bakehouse.
-  List<Location> get _homes =>
-      widget.locations.values.toList()..sort((first, second) {
-        if (first.isShop != second.isShop) return first.isShop ? -1 : 1;
-        return first.name.compareTo(second.name);
-      });
+  List<Location> get _homes => locationsInOrder(widget.locations.values);
 
   @override
   Widget build(BuildContext context) {

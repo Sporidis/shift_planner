@@ -2,6 +2,7 @@ import 'package:meta/meta.dart';
 import 'package:shift_planner/core/theme/location_color.dart';
 import 'package:shift_planner/features/employees/domain/entities/person.dart';
 import 'package:shift_planner/features/locations/domain/entities/location.dart';
+import 'package:shift_planner/features/locations/domain/location_order.dart';
 import 'package:shift_planner/features/schedule/domain/entities/absence.dart';
 import 'package:shift_planner/features/schedule/domain/entities/shift.dart';
 import 'package:shift_planner/features/schedule/domain/rules/rule_violation.dart';
@@ -138,16 +139,6 @@ final class GridCell {
   final Map<String, List<String>> warnings;
 
   final Absence? absence;
-}
-
-/// Shops first, then the bakehouse, each by name: the order the schedule
-/// shows locations in, in the timeline and the shift dialog.
-List<Location> locationsInOrder(Iterable<Location> locations) {
-  int byName(Location a, Location b) => a.name.compareTo(b.name);
-  return [
-    ...locations.where((location) => location.isShop).toList()..sort(byName),
-    ...locations.where((location) => !location.isShop).toList()..sort(byName),
-  ];
 }
 
 /// Turns the week's data and the rules' findings into what the timeline

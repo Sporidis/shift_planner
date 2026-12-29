@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 import 'package:shift_planner/core/theme/app_constants.dart';
 import 'package:shift_planner/core/theme/app_tokens.dart';
 import 'package:shift_planner/core/utils/hours.dart';
+import 'package:shift_planner/core/widgets/app_dialog_frame.dart';
 import 'package:shift_planner/features/employees/domain/entities/person.dart';
 import 'package:shift_planner/features/locations/domain/entities/location.dart';
 import 'package:shift_planner/features/locations/domain/location_order.dart';
@@ -179,7 +180,6 @@ class _ShiftDialogState extends State<ShiftDialog> {
   @override
   Widget build(BuildContext context) {
     final check = _check;
-    final isWide = MediaQuery.sizeOf(context).width >= AppBreakpoints.wide;
 
     final form = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -231,23 +231,59 @@ class _ShiftDialogState extends State<ShiftDialog> {
     final onDelete = shiftId == null
         ? null
         : () => Navigator.maybePop(context, DeleteShiftChoice(shiftId));
-    return isWide
-        ? _WideLayout(
-            title: title,
-            form: form,
-            review: review,
-            footNote: _footNote(check),
-            saveButton: saveButton,
-            onDelete: onDelete,
-          )
-        : _FullScreenLayout(
-            title: title,
-            form: form,
-            review: review,
-            footNote: _footNote(check),
-            saveButton: saveButton,
-            onDelete: onDelete,
-          );
+    return AppDialogFrame(
+      title: title,
+      width: 800,
+      // The form and the day side by side.
+      wideBody: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: 320,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpace.s6,
+                AppSpace.s5,
+                AppSpace.s4,
+                AppSpace.s6,
+              ),
+              child: form,
+            ),
+          ),
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpace.s4,
+                AppSpace.s5,
+                AppSpace.s6,
+                AppSpace.s6,
+              ),
+              child: review,
+            ),
+          ),
+        ],
+      ),
+      // The form, then the day under it.
+      phoneBody: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          form,
+          const Divider(height: AppSpace.s8),
+          review,
+        ],
+      ),
+      footNote: _footNote(check),
+      saveButton: saveButton,
+      dangerAction: onDelete == null
+          ? null
+          : DialogDangerAction(
+              key: ShiftDialog.deleteButtonKey,
+              label: 'Delete',
+              tooltip: 'Delete shift',
+              icon: Icons.delete_outline,
+              onPressed: onDelete,
+            ),
+    );
   }
 
   /// Monday to Sunday of the week the dialog plans in.
@@ -286,220 +322,6 @@ String _footNote(DraftCheck check) {
   return 'Brings ${person.firstName} to '
       '${hoursLabel(scheduled.inMinutes / 60)} / '
       '${hoursLabel(person.contractHours)} h';
-}
-
-/// The form and the day side by side, in a dialog.
-class _WideLayout extends StatelessWidget {
-  const new({
-    required this.title,
-    required this.form,
-    required this.review,
-    required this.footNote,
-    required this.saveButton,
-    this.onDelete,
-  });
-
-  /// "New shift" or "Edit shift".
-  final String title;
-  final Widget form;
-  final Widget review;
-  final String footNote;
-  final Widget saveButton;
-
-  /// Deletes the shift; `null` for a new one, which has nothing to delete.
-  final VoidCallback? onDelete;
-
-  @override
-  Widget build(BuildContext context) {
-    return Dialog(
-      // A fixed width, not AlertDialog's measuring: the day strip inside
-      // uses LayoutBuilders, which can't be measured in advance.
-      child: SizedBox(
-        width: 800,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpace.s6,
-                AppSpace.s3,
-                AppSpace.s3,
-                AppSpace.s3,
-              ),
-              child: _TitleBar(title),
-            ),
-            const Divider(height: 1),
-            Flexible(
-              child: SingleChildScrollView(
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    SizedBox(
-                      width: 320,
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(
-                          AppSpace.s6,
-                          AppSpace.s5,
-                          AppSpace.s4,
-                          AppSpace.s6,
-                        ),
-                        child: form,
-                      ),
-                    ),
-                    Expanded(
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(
-                          AppSpace.s4,
-                          AppSpace.s5,
-                          AppSpace.s6,
-                          AppSpace.s6,
-                        ),
-                        child: review,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            const Divider(height: 1),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpace.s6,
-                AppSpace.s3,
-                AppSpace.s4,
-                AppSpace.s3,
-              ),
-              child: Row(
-                spacing: AppSpace.s2,
-                children: [
-                  if (onDelete case final onDelete?)
-                    TextButton.icon(
-                      key: ShiftDialog.deleteButtonKey,
-                      onPressed: onDelete,
-                      style: TextButton.styleFrom(
-                        foregroundColor: Theme.of(context).colorScheme.error,
-                      ),
-                      icon: const Icon(Icons.delete_outline),
-                      label: const Text('Delete'),
-                    ),
-                  Expanded(child: _FootNote(footNote)),
-                  TextButton(
-                    onPressed: () => Navigator.maybePop(context),
-                    child: const Text('Cancel'),
-                  ),
-                  saveButton,
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// The form, then the day under it, full screen: for phones. Save sits in
-/// the top bar, as Material does for full-screen dialogs.
-class _FullScreenLayout extends StatelessWidget {
-  const new({
-    required this.title,
-    required this.form,
-    required this.review,
-    required this.footNote,
-    required this.saveButton,
-    this.onDelete,
-  });
-
-  /// "New shift" or "Edit shift".
-  final String title;
-  final Widget form;
-  final Widget review;
-  final String footNote;
-  final Widget saveButton;
-
-  /// Deletes the shift; `null` for a new one, which has nothing to delete.
-  final VoidCallback? onDelete;
-
-  @override
-  Widget build(BuildContext context) {
-    return Dialog.fullscreen(
-      child: Scaffold(
-        appBar: AppBar(
-          leading: IconButton(
-            tooltip: 'Close',
-            icon: const Icon(Icons.close),
-            onPressed: () => Navigator.maybePop(context),
-          ),
-          title: Text(title),
-          actions: [
-            if (onDelete case final onDelete?)
-              IconButton(
-                key: ShiftDialog.deleteButtonKey,
-                tooltip: 'Delete shift',
-                onPressed: onDelete,
-                icon: const Icon(Icons.delete_outline),
-              ),
-            Padding(
-              padding: const EdgeInsets.only(right: AppSpace.s3),
-              child: saveButton,
-            ),
-          ],
-        ),
-        body: ListView(
-          padding: const EdgeInsets.all(AppSpace.s4),
-          children: [
-            form,
-            const Divider(height: AppSpace.s8),
-            review,
-            const SizedBox(height: AppSpace.s4),
-            _FootNote(footNote),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// The dialog's [title] and a close button.
-class _TitleBar extends StatelessWidget {
-  const new(this.title);
-
-  final String title;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Expanded(
-          child: Semantics(
-            header: true,
-            child: Text(title, style: Theme.of(context).textTheme.titleMedium),
-          ),
-        ),
-        IconButton(
-          tooltip: 'Close',
-          icon: const Icon(Icons.close),
-          onPressed: () => Navigator.maybePop(context),
-        ),
-      ],
-    );
-  }
-}
-
-class _FootNote extends StatelessWidget {
-  const new(this.text);
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    return Text(
-      text,
-      style: Theme.of(context).textTheme.bodySmall
-          ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
-    );
-  }
 }
 
 /// What the manager needs to decide: the day at that location, what the

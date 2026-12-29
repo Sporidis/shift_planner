@@ -7,6 +7,7 @@ import 'package:shift_planner/features/auth/domain/entities/session.dart';
 final class DemoAccount {
   const new({
     required this.name,
+    required this.fullName,
     required this.roleLabel,
     required this.email,
     required this.password,
@@ -15,6 +16,9 @@ final class DemoAccount {
 
   /// "Sarah", as shown on the sign-in screen.
   final String name;
+
+  /// "Sarah Claes", as shown in the sidebar once signed in.
+  final String fullName;
 
   /// "Manager", "Lead of Gent" or "Employee".
   final String roleLabel;

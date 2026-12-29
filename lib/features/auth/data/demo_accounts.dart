@@ -9,6 +9,7 @@ const demoPassword = 'bakkerij123';
 const demoAccounts = [
   DemoAccount(
     name: 'Sarah',
+    fullName: 'Sarah Claes',
     roleLabel: 'Manager',
     email: 'sarah@dekorenaar.be',
     password: demoPassword,
@@ -16,6 +17,7 @@ const demoAccounts = [
   ),
   DemoAccount(
     name: 'Tom',
+    fullName: 'Tom Peeters',
     roleLabel: 'Lead of Gent',
     email: 'tom@dekorenaar.be',
     password: demoPassword,
@@ -23,6 +25,7 @@ const demoAccounts = [
   ),
   DemoAccount(
     name: 'Lien',
+    fullName: 'Lien Maes',
     roleLabel: 'Employee',
     email: 'lien@dekorenaar.be',
     password: demoPassword,

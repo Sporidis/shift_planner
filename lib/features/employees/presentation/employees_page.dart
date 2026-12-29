@@ -8,6 +8,8 @@ import 'package:shift_planner/core/theme/app_tokens.dart';
 import 'package:shift_planner/core/theme/location_color.dart';
 import 'package:shift_planner/core/utils/dates.dart';
 import 'package:shift_planner/core/utils/hours.dart';
+import 'package:shift_planner/core/widgets/line_below.dart';
+import 'package:shift_planner/core/widgets/load_error.dart';
 import 'package:shift_planner/core/widgets/location_group_header.dart';
 import 'package:shift_planner/core/widgets/person_avatar.dart';
 import 'package:shift_planner/core/widgets/person_badge.dart';
@@ -55,7 +57,8 @@ class _EmployeesPageState extends ConsumerState<EmployeesPage> {
     final locations = ref.watch(locationsProvider);
 
     if (people.hasError || locations.hasError) {
-      return _LoadError(
+      return LoadError(
+        message: "The employees couldn't be loaded.",
         onRetry: () => ref
           ..invalidate(allPeopleProvider)
           ..invalidate(locationsProvider),
@@ -431,7 +434,7 @@ class _EmployeeTable extends StatelessWidget {
                     for (final (location, groupPeople) in staff.groupsOf(
                       people,
                     )) ...[
-                      _LineBelow(
+                      LineBelow(
                         child: LocationGroupHeader(
                           name: location.name,
                           color: location.color,
@@ -445,7 +448,7 @@ class _EmployeeTable extends StatelessWidget {
                         ),
                       ),
                       for (final person in groupPeople)
-                        _LineBelow(
+                        LineBelow(
                           child: _EmployeeRow(
                             key: ValueKey('employee-${person.id}'),
                             person: person,
@@ -540,7 +543,7 @@ class _HeadingRow extends StatelessWidget {
     final style = Theme.of(context).textTheme.labelMedium
         ?.copyWith(color: AppTokens.of(context).faint);
 
-    return _LineBelow(
+    return LineBelow(
       child: SizedBox(
         height: 34,
         child: _Columns(
@@ -745,24 +748,6 @@ class _TableHint extends StatelessWidget {
   }
 }
 
-/// [child] with a thin line under it, like the timeline's rows.
-class _LineBelow extends StatelessWidget {
-  const new({required this.child});
-
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    final line = Theme.of(context).colorScheme.outlineVariant;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: line)),
-      ),
-      child: child,
-    );
-  }
-}
-
 /// Nobody works here yet: says so, with the way to add someone.
 class _NoEmployees extends StatelessWidget {
   const new({required this.onNew});
@@ -793,30 +778,6 @@ class _NoEmployees extends StatelessWidget {
             ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-/// Says the employees could not be loaded, with a way to try again.
-class _LoadError extends StatelessWidget {
-  const new({required this.onRetry});
-
-  final VoidCallback onRetry;
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        spacing: AppSpace.s3,
-        children: [
-          Text(
-            "The employees couldn't be loaded.",
-            style: Theme.of(context).textTheme.titleMedium,
-          ),
-          OutlinedButton(onPressed: onRetry, child: const Text('Try again')),
-        ],
       ),
     );
   }

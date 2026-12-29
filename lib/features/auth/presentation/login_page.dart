@@ -7,6 +7,7 @@ import 'package:shift_planner/core/result.dart';
 import 'package:shift_planner/core/theme/app_constants.dart';
 import 'package:shift_planner/core/theme/app_theme.dart';
 import 'package:shift_planner/core/theme/theme_provider.dart';
+import 'package:shift_planner/core/widgets/brand_mark.dart';
 import 'package:shift_planner/core/widgets/pill_switch.dart';
 import 'package:shift_planner/features/auth/data/demo_accounts.dart';
 import 'package:shift_planner/features/auth/domain/entities/demo_account.dart';
@@ -165,7 +166,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: 18,
           children: [
-            const _BakeryName(),
+            const BrandMark(),
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               spacing: AppSpace.s1,
@@ -257,43 +258,6 @@ class _LoginPageState extends ConsumerState<LoginPage> {
       contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 11),
       enabledBorder: border(line),
       focusedBorder: border(hasError ? colors.error : colors.primary, width: 2),
-    );
-  }
-}
-
-/// The square "K" and "De Korenaar".
-class _BakeryName extends StatelessWidget {
-  const new();
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    final label = Theme.of(context).textTheme.bodyMedium
-        ?.copyWith(fontWeight: FontWeight.w600);
-
-    return Row(
-      spacing: 9,
-      children: [
-        Container(
-          width: 24,
-          height: 24,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: colors.primary,
-            borderRadius: BorderRadius.circular(AppRadius.md),
-          ),
-          child: ExcludeSemantics(
-            child: Text(
-              'K',
-              style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                color: colors.onPrimary,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ),
-        ),
-        Text('De Korenaar', style: label),
-      ],
     );
   }
 }

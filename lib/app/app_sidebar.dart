@@ -4,6 +4,7 @@ import 'package:shift_planner/core/theme/app_constants.dart';
 import 'package:shift_planner/core/theme/app_theme.dart';
 import 'package:shift_planner/core/theme/app_tokens.dart';
 import 'package:shift_planner/core/theme/theme_provider.dart';
+import 'package:shift_planner/core/widgets/brand_mark.dart';
 import 'package:shift_planner/core/widgets/person_avatar.dart';
 import 'package:shift_planner/core/widgets/pill_switch.dart';
 import 'package:shift_planner/features/auth/presentation/providers/signed_in_name_provider.dart';
@@ -50,7 +51,10 @@ class AppSidebar extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: 2,
         children: [
-          const _Brand(),
+          const Padding(
+            padding: EdgeInsets.fromLTRB(8, 6, 8, 16),
+            child: BrandMark(size: 22),
+          ),
           for (final (index, destination) in destinations.indexed)
             _NavRow(
               destination: destination,
@@ -67,54 +71,6 @@ class AppSidebar extends ConsumerWidget {
             onSelected: ref.read(appThemeProvider.notifier).select,
           ),
           _SignedIn(name: ref.watch(signedInNameProvider)),
-        ],
-      ),
-    );
-  }
-}
-
-/// The square "K" and "De Korenaar".
-class _Brand extends StatelessWidget {
-  const new();
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    final text = Theme.of(context).textTheme;
-
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(8, 6, 8, 16),
-      child: Row(
-        spacing: 9,
-        children: [
-          Container(
-            width: 22,
-            height: 22,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: colors.primary,
-              borderRadius: BorderRadius.circular(AppRadius.md),
-            ),
-            child: ExcludeSemantics(
-              child: Text(
-                'K',
-                style: text.labelMedium?.copyWith(
-                  color: colors.onPrimary,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ),
-          ),
-          // Shortens rather than overflows, for a longer name or a larger
-          // text size.
-          Flexible(
-            child: Text(
-              'De Korenaar',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: text.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
-            ),
-          ),
         ],
       ),
     );

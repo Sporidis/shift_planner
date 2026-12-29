@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:shift_planner/core/theme/app_constants.dart';
 import 'package:shift_planner/core/theme/app_tokens.dart';
 import 'package:shift_planner/core/theme/location_color.dart';
+import 'package:shift_planner/core/theme/motion.dart';
 import 'package:shift_planner/core/utils/hours.dart';
 import 'package:shift_planner/core/widgets/appear_in.dart';
 import 'package:shift_planner/core/widgets/line_below.dart';
@@ -114,6 +115,8 @@ class EmployeeTable extends StatelessWidget {
                   scheduled: staff.hoursOf(person),
                   contract: person.contractHours,
                   color: location.color,
+                  // Grows once the row is in, not while it comes in.
+                  growAfter: AppearIn.inAfter(rows.length),
                 ),
                 action: person.isActive
                     ? null
@@ -381,6 +384,7 @@ class _WeekHours extends StatelessWidget {
     required this.scheduled,
     required this.contract,
     required this.color,
+    this.growAfter = Duration.zero,
   });
 
   /// `null` while the week loads.
@@ -389,6 +393,9 @@ class _WeekHours extends StatelessWidget {
 
   /// The home location's color, for the bar.
   final LocationColor color;
+
+  /// How long the bar waits before it first grows.
+  final Duration growAfter;
 
   @override
   Widget build(BuildContext context) {
@@ -411,14 +418,10 @@ class _WeekHours extends StatelessWidget {
           Flexible(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 160),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(AppRadius.lg),
-                child: LinearProgressIndicator(
-                  value: (scheduled / contract).clamp(0, 1),
-                  minHeight: 6,
-                  backgroundColor: colors.surfaceContainerHighest,
-                  color: isOver ? tokens.warn : tokens.location(color).dot,
-                ),
+              child: _GrowingBar(
+                fraction: (scheduled / contract).clamp(0, 1),
+                color: isOver ? tokens.warn : tokens.location(color).dot,
+                growAfter: growAfter,
               ),
             ),
           ),
@@ -432,6 +435,103 @@ class _WeekHours extends StatelessWidget {
                 : small?.copyWith(color: colors.onSurfaceVariant),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// A thin bar filled to [fraction]. The first time it shows it grows from
+/// empty, after [growAfter]; when [fraction] changes later it grows or
+/// shrinks from where it is, at once. With less motion it is just filled.
+class _GrowingBar extends StatefulWidget {
+  const new({
+    required this.fraction,
+    required this.color,
+    required this.growAfter,
+  });
+
+  final double fraction;
+  final Color color;
+  final Duration growAfter;
+
+  @override
+  State<_GrowingBar> createState() => _GrowingBarState();
+}
+
+class _GrowingBarState extends State<_GrowingBar>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(vsync: this);
+
+  double _from = 0;
+  late double _to = widget.fraction;
+
+  /// The part of the controller's run that moves the bar: after the wait,
+  /// the first time.
+  Curve _curve = AppMotion.curve;
+
+  bool _hasStarted = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Here, not in initState: that may not read the MediaQuery yet.
+    if (_hasStarted) return;
+    _hasStarted = true;
+
+    final total = widget.growAfter + AppMotion.slow;
+    _curve = Interval(
+      widget.growAfter.inMicroseconds / total.inMicroseconds,
+      1,
+      curve: AppMotion.curve,
+    );
+    _run(total);
+  }
+
+  @override
+  void didUpdateWidget(_GrowingBar oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.fraction == _to) return;
+
+    // From where it is now, without waiting.
+    _from = _fraction;
+    _to = widget.fraction;
+    _curve = AppMotion.curve;
+    _run(AppMotion.slow);
+  }
+
+  void _run(Duration duration) {
+    if (context.reducesMotion) {
+      _controller.value = 1;
+      return;
+    }
+    _controller
+      ..duration = duration
+      ..forward(from: 0);
+  }
+
+  double get _fraction =>
+      _from + (_to - _from) * _curve.transform(_controller.value);
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(AppRadius.lg),
+      child: AnimatedBuilder(
+        animation: _controller,
+        builder: (context, _) => LinearProgressIndicator(
+          value: _fraction,
+          minHeight: 6,
+          backgroundColor: Theme.of(context)
+              .colorScheme
+              .surfaceContainerHighest,
+          color: widget.color,
+        ),
       ),
     );
   }

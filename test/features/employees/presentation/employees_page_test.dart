@@ -66,7 +66,13 @@ void main() {
   late RecordingPersonRepository people;
   late RecordingLocationRepository locations;
 
-  Future<void> pumpPage(WidgetTester tester, {List<Person>? staff}) async {
+  /// Shows the page with [staff]; with [settle] false it returns while
+  /// things are still coming in.
+  Future<void> pumpPage(
+    WidgetTester tester, {
+    List<Person>? staff,
+    bool settle = true,
+  }) async {
     tester.view
       ..physicalSize = const Size(1200, 1000)
       ..devicePixelRatio = 1;
@@ -109,7 +115,7 @@ void main() {
         ),
       ),
     );
-    await tester.pumpAndSettle();
+    if (settle) await tester.pumpAndSettle();
   }
 
   testWidgets('lists the people by home location', (tester) async {
@@ -154,6 +160,27 @@ void main() {
     expect(find.text('24 h / week'), findsNWidgets(2));
     expect(find.text('8 / 24 h'), findsOneWidget);
     expect(find.textContaining('Scheduled in week'), findsOneWidget);
+  });
+
+  testWidgets('grows the hours bar once the row is in', (tester) async {
+    await pumpPage(tester, settle: false);
+    final tomsBar = find.descendant(
+      of: find.byKey(const ValueKey('employee-tom')),
+      matching: find.byType(LinearProgressIndicator),
+    );
+    // The people, then the hours, arrive over a few frames.
+    for (var frame = 0; frame < 5 && tomsBar.evaluate().isEmpty; frame++) {
+      await tester.pump();
+    }
+    double fillOf() => tester.widget<LinearProgressIndicator>(tomsBar).value!;
+
+    // Still empty while the row comes in.
+    expect(fillOf(), 0);
+
+    await tester.pumpAndSettle();
+
+    // Tom: 8 of his 24 hours.
+    expect(fillOf(), closeTo(8 / 24, 0.001));
   });
 
   testWidgets('makes hours over the contract stand out', (tester) async {

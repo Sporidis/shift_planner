@@ -20,6 +20,12 @@ class AppearIn extends StatefulWidget {
 
   static const lastStaggered = 10;
 
+  /// When the row at [index] is fully in, from when the list first shows:
+  /// for something in it that should move only after that, like a bar
+  /// that grows.
+  static Duration inAfter(int index) =>
+      AppMotion.stagger * index.clamp(0, lastStaggered) + AppMotion.medium;
+
   @override
   State<AppearIn> createState() => _AppearInState();
 }
@@ -41,9 +47,8 @@ class _AppearInState extends State<AppearIn>
     if (_hasStarted) return;
     _hasStarted = true;
 
-    final wait =
-        AppMotion.stagger * widget.index.clamp(0, AppearIn.lastStaggered);
-    final total = wait + AppMotion.medium;
+    final total = AppearIn.inAfter(widget.index);
+    final wait = total - AppMotion.medium;
     _entrance = CurvedAnimation(
       parent: _controller,
       curve: Interval(

@@ -249,22 +249,36 @@ void main() {
     });
   });
 
+  testWidgets('counts who is active and who was archived', (tester) async {
+    await pumpPage(tester);
+
+    expect(find.text('3 active'), findsOneWidget);
+    expect(find.text('Active 3'), findsOneWidget);
+    expect(find.text('Archived 1'), findsOneWidget);
+  });
+
   group('the archived list', () {
     Future<void> showArchived(
       WidgetTester tester, {
       List<Person>? staff,
     }) async {
       await pumpPage(tester, staff: staff);
-      await tester.tap(find.text('Archived'));
+      // The tab, whatever its count.
+      await tester.tap(find.textContaining(RegExp(r'^Archived \d+$')));
       await tester.pumpAndSettle();
     }
 
-    testWidgets('shows who was archived, and since when', (tester) async {
+    testWidgets('shows who was archived, with the same columns', (
+      tester,
+    ) async {
       await showArchived(tester);
 
       expect(find.text('An Peeters'), findsOneWidget);
-      expect(find.text('Since 1 Dec 2026'), findsOneWidget);
       expect(find.text('Tom Peeters'), findsNothing);
+      // No shifts in the shown week: none planned, not unknown.
+      expect(find.text('0 / 24 h'), findsOneWidget);
+      expect(find.textContaining('Scheduled in week'), findsOneWidget);
+      expect(find.text('Restore'), findsOneWidget);
     });
 
     testWidgets('restores someone, and says so', (tester) async {
@@ -298,6 +312,8 @@ void main() {
         ),
         findsOneWidget,
       );
+      // Under the table's heading, as in the design.
+      expect(find.textContaining('Scheduled in week'), findsOneWidget);
     });
   });
 }

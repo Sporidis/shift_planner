@@ -2,7 +2,6 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 import 'package:shift_planner/core/result.dart';
 import 'package:shift_planner/core/theme/app_constants.dart';
 import 'package:shift_planner/core/theme/app_tokens.dart';
@@ -72,10 +71,12 @@ class _EmployeesPageState extends ConsumerState<EmployeesPage> {
     final staff = _Staff(
       peopleValue,
       locationsValue,
-      scheduledHours: {
-        for (final group in weekGrid?.groups ?? const <GridGroup>[])
-          for (final row in group.rows) row.person.id: row.scheduledHours,
-      },
+      scheduledHours: weekGrid == null
+          ? null
+          : {
+              for (final group in weekGrid.groups)
+                for (final row in group.rows) row.person.id: row.scheduledHours,
+            },
     );
     final week = isoWeekOf(ref.watch(selectedWeekProvider));
     final listed = switch (_list) {
@@ -87,26 +88,23 @@ class _EmployeesPageState extends ConsumerState<EmployeesPage> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _Header(
-          count: listed.length,
+          activeCount: staff.active.length,
+          archivedCount: staff.archived.length,
           list: _list,
           onListChanged: (list) => setState(() => _list = list),
           onNew: () => _open(staff, staff.newEmployee()),
         ),
         Expanded(
-          child: switch (_list) {
-            _ when listed.isNotEmpty => _EmployeeTable(
-              staff: staff,
-              people: listed,
-              list: _list,
-              week: week,
-              onEdit: (person) => _open(staff, staff.draftOf(person)),
-              onRestore: (person) => _restore(staff, person),
-            ),
-            _StaffList.active => _NoEmployees(
-              onNew: () => _open(staff, staff.newEmployee()),
-            ),
-            _StaffList.archived => const _NoneArchived(),
-          },
+          child: listed.isEmpty && _list == _StaffList.active
+              ? _NoEmployees(onNew: () => _open(staff, staff.newEmployee()))
+              : _EmployeeTable(
+                  staff: staff,
+                  people: listed,
+                  list: _list,
+                  week: week,
+                  onEdit: (person) => _open(staff, staff.draftOf(person)),
+                  onRestore: (person) => _restore(staff, person),
+                ),
         ),
       ],
     );
@@ -233,14 +231,21 @@ class _EmployeesPageState extends ConsumerState<EmployeesPage> {
 
 /// The people and locations, looked up the ways the page needs them.
 final class _Staff {
-  new(this.people, this.locations, {required this.scheduledHours});
+  new(this.people, this.locations, {required this._scheduledHours});
 
   final List<Person> people;
   final List<Location> locations;
 
-  /// Hours planned in the shown week, by person id. Someone without
-  /// shifts that week is missing: they have none.
-  final Map<String, double> scheduledHours;
+  /// Hours planned in the shown week, by person id; `null` while that week
+  /// loads.
+  final Map<String, double>? _scheduledHours;
+
+  /// The hours [person] is planned in the shown week: 0 when they have no
+  /// shifts in it, `null` while it loads.
+  double? hoursOf(Person person) {
+    final scheduledHours = _scheduledHours;
+    return scheduledHours == null ? null : scheduledHours[person.id] ?? 0;
+  }
 
   late final Map<String, Person> peopleById = {
     for (final person in people) person.id: person,
@@ -296,14 +301,17 @@ final class _Staff {
 /// add someone. On a phone the tabs go on a line of their own.
 class _Header extends StatelessWidget {
   const new({
-    required this.count,
+    required this.activeCount,
+    required this.archivedCount,
     required this.list,
     required this.onListChanged,
     required this.onNew,
   });
 
-  /// How many people the chosen list has.
-  final int count;
+  /// How many people are on each list: the title says how many are
+  /// active, the tabs how many each.
+  final int activeCount;
+  final int archivedCount;
   final _StaffList list;
   final void Function(_StaffList list) onListChanged;
   final VoidCallback onNew;
@@ -313,15 +321,11 @@ class _Header extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
     final isWide = MediaQuery.sizeOf(context).width >= AppBreakpoints.wide;
-    final tabs = SegmentedButton<_StaffList>(
-      showSelectedIcon: false,
-      style: const ButtonStyle(visualDensity: VisualDensity.compact),
-      segments: const [
-        ButtonSegment(value: _StaffList.active, label: Text('Active')),
-        ButtonSegment(value: _StaffList.archived, label: Text('Archived')),
-      ],
-      selected: {list},
-      onSelectionChanged: (selection) => onListChanged(selection.single),
+    final tabs = _ListTabs(
+      selected: list,
+      activeCount: activeCount,
+      archivedCount: archivedCount,
+      onSelected: onListChanged,
     );
 
     final titleRow = Row(
@@ -336,7 +340,7 @@ class _Header extends StatelessWidget {
         ),
         Expanded(
           child: Text(
-            '$count',
+            '$activeCount active',
             style: text.bodyMedium?.copyWith(
               color: AppTokens.of(context).faint,
             ),
@@ -381,11 +385,112 @@ class _Header extends StatelessWidget {
   }
 }
 
-/// [people] in a table, under their home location: name, job, contract,
-/// and the hours planned this week, or for the archived when they left and
-/// Restore. Tapping an active person edits them, as the line under the
-/// table says. Scrolls sideways on narrow screens rather than squeezing
-/// the columns.
+/// "Active 11" / "Archived 1", as in the design: a small grey track, with
+/// the chosen one lifted out of it.
+class _ListTabs extends StatelessWidget {
+  const new({
+    required this.selected,
+    required this.activeCount,
+    required this.archivedCount,
+    required this.onSelected,
+  });
+
+  final _StaffList selected;
+  final int activeCount;
+  final int archivedCount;
+  final void Function(_StaffList list) onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+
+    return Container(
+      padding: const EdgeInsets.all(2),
+      decoration: BoxDecoration(
+        color: colors.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+        border: Border.all(color: colors.outlineVariant),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (final (list, label) in [
+            (_StaffList.active, 'Active $activeCount'),
+            (_StaffList.archived, 'Archived $archivedCount'),
+          ])
+            _ListTab(
+              label: label,
+              isSelected: list == selected,
+              onTap: () => onSelected(list),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ListTab extends StatelessWidget {
+  const new({
+    required this.label,
+    required this.isSelected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool isSelected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final shape = BorderRadius.circular(AppRadius.md);
+
+    return Semantics(
+      selected: isSelected,
+      button: true,
+      child: AnimatedContainer(
+        duration: AppMotion.fast,
+        curve: AppMotion.curve,
+        decoration: BoxDecoration(
+          color: isSelected ? colors.surface : null,
+          borderRadius: shape,
+          boxShadow: isSelected
+              ? [
+                  BoxShadow(
+                    color: colors.shadow.withValues(alpha: 0.12),
+                    blurRadius: 2,
+                    offset: const Offset(0, 1),
+                  ),
+                ]
+              : null,
+        ),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: shape,
+          // 24 high and 10 to the sides, as in the design.
+          child: Container(
+            height: 24,
+            alignment: Alignment.center,
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            child: Text(
+              label,
+              style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                fontWeight: FontWeight.w500,
+                fontFeatures: const [FontFeature.tabularFigures()],
+                color: isSelected ? colors.onSurface : colors.onSurfaceVariant,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// [people] in a table, under their home location: name, job, contract
+/// and the hours planned this week, and for the archived a Restore button.
+/// Tapping an active person edits them, as the line under the table says.
+/// Scrolls sideways on narrow screens rather than squeezing the columns.
 class _EmployeeTable extends StatelessWidget {
   const new({
     required this.staff,
@@ -420,12 +525,7 @@ class _EmployeeTable extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              _HeadingRow(
-                lastColumn: switch (list) {
-                  _StaffList.active => 'Scheduled in week $week',
-                  _StaffList.archived => 'Archived',
-                },
-              ),
+              _HeadingRow(week: week, hasActions: list == _StaffList.archived),
               Expanded(
                 child: ListView(
                   children: [
@@ -456,20 +556,23 @@ class _EmployeeTable extends StatelessWidget {
                             onEdit: person.isActive
                                 ? () => onEdit(person)
                                 : null,
-                            lastColumn: switch (person.archivedAt) {
-                              null => _WeekHours(
-                                scheduled: staff.scheduledHours[person.id],
-                                contract: person.contractHours,
-                                color: location.color,
-                              ),
-                              final archivedAt => _Archived(
-                                since: archivedAt,
-                                onRestore: () => onRestore(person),
-                              ),
-                            },
+                            hours: _WeekHours(
+                              scheduled: staff.hoursOf(person),
+                              contract: person.contractHours,
+                              color: location.color,
+                            ),
+                            action: person.isActive
+                                ? null
+                                : TextButton(
+                                    onPressed: () => onRestore(person),
+                                    // The theme's own size and padding: a
+                                    // squeezed compact button cut the text.
+                                    child: const Text('Restore'),
+                                  ),
                           ),
                         ),
                     ],
+                    if (people.isEmpty) const _NoneArchived(),
                     if (list == _StaffList.active) const _TableHint(),
                   ],
                 ),
@@ -490,12 +593,17 @@ class _Columns extends StatelessWidget {
     required this.job,
     required this.contract,
     required this.week,
+    this.action,
   });
 
   final Widget name;
   final Widget job;
   final Widget contract;
   final Widget week;
+
+  /// A button at the end, like Restore. Only the archived list has this
+  /// column, so the active list keeps its full width.
+  final Widget? action;
 
   @override
   Widget build(BuildContext context) {
@@ -507,17 +615,26 @@ class _Columns extends StatelessWidget {
           Expanded(flex: 8, child: job),
           Expanded(flex: 8, child: contract),
           Expanded(flex: 14, child: week),
+          if (action case final action?)
+            SizedBox(
+              width: 96,
+              child: Align(alignment: Alignment.centerRight, child: action),
+            ),
         ],
       ),
     );
   }
 }
 
-/// "Name · Job · Contract · Scheduled in week 50", or "Archived" last.
+/// "Name · Job · Contract · Scheduled in week 50".
 class _HeadingRow extends StatelessWidget {
-  const new({required this.lastColumn});
+  const new({required this.week, required this.hasActions});
 
-  final String lastColumn;
+  final int week;
+
+  /// Whether the rows have a button at the end: the heading keeps that
+  /// room empty, so its columns line up with theirs.
+  final bool hasActions;
 
   @override
   Widget build(BuildContext context) {
@@ -531,21 +648,24 @@ class _HeadingRow extends StatelessWidget {
           name: Text('Name', style: style),
           job: Text('Job', style: style),
           contract: Text('Contract', style: style),
-          week: Text(lastColumn, style: style),
+          week: Text('Scheduled in week $week', style: style),
+          action: hasActions ? const SizedBox.shrink() : null,
         ),
       ),
     );
   }
 }
 
-/// One person: avatar, name and badges, job, contract, and [lastColumn].
-/// Tapping the row edits them, when [onEdit] is given.
+/// One person: avatar, name and badges, job, contract, hours this week,
+/// and an [action] at the end, if any. Tapping the row edits them, when
+/// [onEdit] is given.
 class _EmployeeRow extends StatelessWidget {
   const new({
     required this.person,
     required this.leadColor,
     required this.onEdit,
-    required this.lastColumn,
+    required this.hours,
+    this.action,
     super.key,
   });
 
@@ -557,8 +677,11 @@ class _EmployeeRow extends StatelessWidget {
   /// `null` for someone archived: they are restored, not edited.
   final VoidCallback? onEdit;
 
-  /// The hours this week, or when they were archived.
-  final Widget lastColumn;
+  /// The hours planned this week.
+  final Widget hours;
+
+  /// A button at the end, like Restore.
+  final Widget? action;
 
   @override
   Widget build(BuildContext context) {
@@ -606,7 +729,8 @@ class _EmployeeRow extends StatelessWidget {
               '${hoursLabel(person.contractHours)} h / week',
               style: muted,
             ),
-            week: lastColumn,
+            week: hours,
+            action: action,
           ),
         ),
       ),
@@ -678,52 +802,24 @@ class _WeekHours extends StatelessWidget {
   }
 }
 
-/// When someone was archived, and the button to bring them back.
-class _Archived extends StatelessWidget {
-  const new({required this.since, required this.onRestore});
-
-  final DateTime since;
-  final VoidCallback onRestore;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      spacing: AppSpace.s3,
-      children: [
-        Expanded(
-          child: Text(
-            'Since ${DateFormat('d MMM y').format(since)}',
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
-            ),
-          ),
-        ),
-        OutlinedButton(
-          onPressed: onRestore,
-          style: OutlinedButton.styleFrom(visualDensity: VisualDensity.compact),
-          child: const Text('Restore'),
-        ),
-      ],
-    );
-  }
-}
-
 /// Nobody was archived: says so, and what archiving does.
 class _NoneArchived extends StatelessWidget {
   const new();
 
   @override
   Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpace.s6),
-        child: Text(
-          'No archived employees. Archiving keeps past shifts but removes '
-          'someone from new weeks.',
-          textAlign: TextAlign.center,
-          style: Theme.of(context).textTheme.bodyMedium
-              ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
-        ),
+    // Under the table's heading, as the design has it.
+    return Padding(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpace.s5,
+        vertical: AppSpace.s8 + AppSpace.s4,
+      ),
+      child: Text(
+        'No archived employees. Archiving keeps past shifts but removes '
+        'someone from new weeks.',
+        textAlign: TextAlign.center,
+        style: Theme.of(context).textTheme.bodyMedium
+            ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
       ),
     );
   }

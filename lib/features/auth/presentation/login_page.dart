@@ -1,6 +1,3 @@
-import 'dart:async';
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shift_planner/core/result.dart';
@@ -9,12 +6,13 @@ import 'package:shift_planner/core/theme/app_theme.dart';
 import 'package:shift_planner/core/theme/theme_provider.dart';
 import 'package:shift_planner/core/widgets/brand_mark.dart';
 import 'package:shift_planner/core/widgets/pill_switch.dart';
-import 'package:shift_planner/features/auth/data/demo_accounts.dart';
 import 'package:shift_planner/features/auth/domain/entities/demo_account.dart';
 import 'package:shift_planner/features/auth/domain/use_cases/sign_in.dart';
 import 'package:shift_planner/features/auth/presentation/providers/auth_provider.dart';
 import 'package:shift_planner/features/auth/presentation/providers/sign_in_provider.dart';
 import 'package:shift_planner/features/auth/presentation/sign_in_form.dart';
+import 'package:shift_planner/features/auth/presentation/widgets/demo_account_list.dart';
+import 'package:shift_planner/features/auth/presentation/widgets/sign_in_error_line.dart';
 
 /// The sign-in screen: a card with the bakery's name, email and password,
 /// and the demo accounts to try the app with. Bottom right, a switch for
@@ -31,7 +29,7 @@ class LoginPage extends ConsumerStatefulWidget {
   static const signInButtonKey = Key('login-sign-in');
 
   /// The row that fills in the demo account with [email].
-  static Key demoAccountKey(String email) => Key('login-demo-$email');
+  static Key demoAccountKey(String email) => DemoAccountList.rowKey(email);
 
   @override
   ConsumerState<LoginPage> createState() => _LoginPageState();
@@ -190,7 +188,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                 ),
               ],
             ),
-            if (error != null) _ErrorLine(error, shakeKey: _failedTries),
+            if (error != null) SignInErrorLine(error, shakeKey: _failedTries),
             _LabeledField(
               label: Text('Email', style: muted),
               child: TextField(
@@ -227,7 +225,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
               ),
             ),
             _SignInButton(isSigningIn: _isSigningIn, onPressed: _signIn),
-            _DemoAccounts(onPick: _useDemoAccount),
+            DemoAccountList(onPick: _useDemoAccount),
           ],
         ),
       ),
@@ -309,98 +307,6 @@ class _ForgotPasswordLink extends StatelessWidget {
   }
 }
 
-/// The error with a red dot. A new failed try gives it a new [shakeKey],
-/// and it shakes: the same words would otherwise look like nothing
-/// happened.
-class _ErrorLine extends StatefulWidget {
-  const new(this.message, {required this.shakeKey});
-
-  final String message;
-  final int shakeKey;
-
-  @override
-  State<_ErrorLine> createState() => _ErrorLineState();
-}
-
-class _ErrorLineState extends State<_ErrorLine>
-    with SingleTickerProviderStateMixin {
-  late final _shake = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 320),
-  );
-
-  /// Whether the first shake was started. It waits for
-  /// didChangeDependencies: initState may not read the MediaQuery yet.
-  bool _hasShaken = false;
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (_hasShaken) return;
-    _hasShaken = true;
-    _startShake();
-  }
-
-  @override
-  void didUpdateWidget(_ErrorLine oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.shakeKey != widget.shakeKey) _startShake();
-  }
-
-  void _startShake() {
-    // With less motion asked for, the words change and that is all.
-    if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) return;
-    _shake.forward(from: 0);
-  }
-
-  @override
-  void dispose() {
-    _shake.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final error = Theme.of(context).colorScheme.error;
-
-    return AnimatedBuilder(
-      animation: _shake,
-      // Two swings to each side, 4 wide, settling as it ends.
-      builder: (context, child) => Transform.translate(
-        offset: Offset(
-          4 * math.sin(_shake.value * 4 * math.pi) * (1 - _shake.value),
-          0,
-        ),
-        child: child,
-      ),
-      child: Semantics(
-        liveRegion: true,
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          spacing: AppSpace.s2,
-          children: [
-            Padding(
-              padding: const EdgeInsets.only(top: 6),
-              child: Container(
-                width: 6,
-                height: 6,
-                decoration: BoxDecoration(color: error, shape: BoxShape.circle),
-              ),
-            ),
-            Expanded(
-              child: Text(
-                widget.message,
-                style: Theme.of(context).textTheme.bodyMedium
-                    ?.copyWith(color: error, height: 1.45),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
 /// "Sign in", or a small spinner and "Signing in…" while it works. Stays
 /// dark while busy, as in the design, but does nothing then.
 class _SignInButton extends StatelessWidget {
@@ -437,99 +343,6 @@ class _SignInButton extends StatelessWidget {
               ),
             Text(isSigningIn ? 'Signing in…' : 'Sign in'),
           ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Under a line: how people get an account, and the demo accounts, each
-/// filling in the form with one tap.
-class _DemoAccounts extends StatelessWidget {
-  const new({required this.onPick});
-
-  final void Function(DemoAccount account) onPick;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    final muted = Theme.of(context).textTheme.bodySmall
-        ?.copyWith(color: colors.onSurfaceVariant, height: 1.5);
-
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        border: Border(top: BorderSide(color: colors.outlineVariant)),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.only(top: 14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: AppSpace.s2,
-          children: [
-            Text(
-              'No account? Your manager sends an invitation by email.',
-              style: muted,
-            ),
-            for (final account in demoAccounts)
-              _DemoAccountRow(account, onTap: () => onPick(account)),
-            Text('Demo password for all three: $demoPassword', style: muted),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// "Sarah · Manager" and her email: tap to fill them in.
-class _DemoAccountRow extends StatelessWidget {
-  const new(this.account, {required this.onTap});
-
-  final DemoAccount account;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    final text = Theme.of(context).textTheme;
-
-    return Semantics(
-      button: true,
-      hint: 'Fill in ${account.name}',
-      child: InkWell(
-        key: LoginPage.demoAccountKey(account.email),
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(AppRadius.md),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpace.s2,
-            vertical: 6,
-          ),
-          child: Row(
-            spacing: AppSpace.s2,
-            children: [
-              Text(
-                account.name,
-                style: text.bodySmall?.copyWith(fontWeight: FontWeight.w600),
-              ),
-              Text(
-                account.roleLabel,
-                style: text.bodySmall?.copyWith(color: colors.onSurfaceVariant),
-              ),
-              const Spacer(),
-              Flexible(
-                flex: 3,
-                child: Text(
-                  account.email,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  textAlign: TextAlign.end,
-                  style: text.bodySmall?.copyWith(
-                    color: colors.onSurfaceVariant,
-                  ),
-                ),
-              ),
-            ],
-          ),
         ),
       ),
     );

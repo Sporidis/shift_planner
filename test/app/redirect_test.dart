@@ -39,6 +39,22 @@ void main() {
     });
   });
 
+  group('lead', () {
+    const lead = Session.lead('tom');
+
+    test('leaves login for the schedule, like the manager', () {
+      expect(redirectFor(lead, Routes.login), Routes.schedule);
+    });
+
+    test('may plan the schedule', () {
+      expect(redirectFor(lead, Routes.schedule), isNull);
+    });
+
+    test('is sent back from my shifts', () {
+      expect(redirectFor(lead, Routes.myShifts), Routes.schedule);
+    });
+  });
+
   group('employee', () {
     test('leaves login for their own shifts', () {
       expect(redirectFor(employee, Routes.login), Routes.myShifts);

@@ -6,6 +6,7 @@ String describe(Result<int> result) => switch (result) {
   Ok(:final value) => 'saved $value',
   Err(failure: NotFound()) => 'gone',
   Err(failure: Conflict(:final message)) => 'conflict: $message',
+  Err(failure: WrongCredentials()) => 'wrong email or password',
   Err(failure: Unexpected()) => 'something went wrong',
 };
 
@@ -58,6 +59,7 @@ void main() {
     test('kinds are not equal to each other', () {
       expect(const NotFound(), isNot(const Conflict('x')));
       expect(const Conflict('x'), isNot(const Unexpected('x')));
+      expect(const WrongCredentials(), isNot(const NotFound()));
     });
 
     test('Unexpected keeps the original error', () {
@@ -79,6 +81,10 @@ void main() {
         'conflict: missing person',
       );
       expect(
+        describe(const Err(WrongCredentials())),
+        'wrong email or password',
+      );
+      expect(
         describe(Err(Unexpected(StateError('boom')))),
         'something went wrong',
       );
@@ -90,6 +96,7 @@ void main() {
     expect(const Err<int>(NotFound()).toString(), 'Err(NotFound())');
     expect(const Conflict('x').toString(), 'Conflict(x)');
     expect(const Unexpected('x').toString(), 'Unexpected(x)');
+    expect(const WrongCredentials().toString(), 'WrongCredentials()');
   });
 
   test('equal results and failures share a hashCode', () {
@@ -100,5 +107,9 @@ void main() {
     expect(const NotFound().hashCode, const NotFound().hashCode);
     expect(const Conflict('x').hashCode, const Conflict('x').hashCode);
     expect(const Unexpected('x').hashCode, const Unexpected('x').hashCode);
+    expect(
+      const WrongCredentials().hashCode,
+      const WrongCredentials().hashCode,
+    );
   });
 }

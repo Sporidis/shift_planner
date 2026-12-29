@@ -25,6 +25,19 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  /// Signs in the way a person would: the demo account's row fills in the
+  /// form, then Sign in.
+  Future<void> signInAs(WidgetTester tester, String email) async {
+    // The test window is small: scroll to each before tapping it.
+    final demoRow = find.byKey(LoginPage.demoAccountKey(email));
+    await tester.ensureVisible(demoRow);
+    await tester.tap(demoRow);
+    final signInButton = find.byKey(LoginPage.signInButtonKey);
+    await tester.ensureVisible(signInButton);
+    await tester.tap(signInButton);
+    await tester.pumpAndSettle();
+  }
+
   Future<void> goTo(WidgetTester tester, String path) async {
     container.read(routerProvider).go(path);
     await tester.pumpAndSettle();
@@ -77,10 +90,9 @@ void main() {
       UncontrolledProviderScope(container: container, child: const App()),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Login Page'), findsOneWidget);
+    expect(find.byType(LoginPage), findsOneWidget);
 
-    await tester.tap(find.byKey(LoginPage.managerButtonKey));
-    await tester.pumpAndSettle();
+    await signInAs(tester, 'sarah@dekorenaar.be');
 
     expect(find.byType(SchedulePage), findsOneWidget);
   });
@@ -94,10 +106,21 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byKey(LoginPage.employeeButtonKey));
-    await tester.pumpAndSettle();
+    await signInAs(tester, 'lien@dekorenaar.be');
 
     expect(find.text('My Shifts Page'), findsOneWidget);
+  });
+
+  testWidgets('signing in as a lead opens the schedule', (tester) async {
+    container = ProviderContainer.test(overrides: appTestOverrides);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(container: container, child: const App()),
+    );
+    await tester.pumpAndSettle();
+
+    await signInAs(tester, 'tom@dekorenaar.be');
+
+    expect(find.byType(SchedulePage), findsOneWidget);
   });
 
   testWidgets('an unknown address goes to the start page', (tester) async {
@@ -114,7 +137,7 @@ void main() {
     await tester.tap(find.byKey(SignOutButton.signOutButtonKey));
     await tester.pumpAndSettle();
 
-    expect(find.text('Login Page'), findsOneWidget);
+    expect(find.byType(LoginPage), findsOneWidget);
   });
 
   testWidgets('an employee can sign out too', (tester) async {
@@ -130,6 +153,6 @@ void main() {
     await tester.tap(find.byKey(SignOutButton.signOutButtonKey));
     await tester.pumpAndSettle();
 
-    expect(find.text('Login Page'), findsOneWidget);
+    expect(find.byType(LoginPage), findsOneWidget);
   });
 }

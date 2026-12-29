@@ -29,6 +29,12 @@ void main() {
     expect(session()?.personId, 'lien');
   });
 
+  test('signs in with the session it is given', () {
+    auth().signIn(const Session.lead('tom'));
+
+    expect(session(), const Session.lead('tom'));
+  });
+
   test('signs out', () {
     auth()
       ..signInAsManager()

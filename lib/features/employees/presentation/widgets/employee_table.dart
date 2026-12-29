@@ -337,6 +337,8 @@ class _EmployeeRow extends StatelessWidget {
       hint: onEdit == null ? null : 'Edit ${person.firstName}',
       child: InkWell(
         onTap: onEdit,
+        // The row lights up softly, not in a blink.
+        hoverDuration: AppMotion.fast,
         child: SizedBox(
           height: 52,
           child: _Columns(

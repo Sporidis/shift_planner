@@ -248,4 +248,56 @@ void main() {
       expect(locations.leadChanges.last, (locationId: 'gent', personId: 'tom'));
     });
   });
+
+  group('the archived list', () {
+    Future<void> showArchived(
+      WidgetTester tester, {
+      List<Person>? staff,
+    }) async {
+      await pumpPage(tester, staff: staff);
+      await tester.tap(find.text('Archived'));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('shows who was archived, and since when', (tester) async {
+      await showArchived(tester);
+
+      expect(find.text('An Peeters'), findsOneWidget);
+      expect(find.text('Since 1 Dec 2026'), findsOneWidget);
+      expect(find.text('Tom Peeters'), findsNothing);
+    });
+
+    testWidgets('restores someone, and says so', (tester) async {
+      await showArchived(tester);
+
+      await tester.tap(find.text('Restore'));
+      await tester.pumpAndSettle();
+
+      expect(people.restored, ['an']);
+      expect(find.text('An Peeters is active again.'), findsOneWidget);
+    });
+
+    testWidgets('does not open an archived person to edit', (tester) async {
+      await showArchived(tester);
+
+      await tester.tap(find.text('An Peeters'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(EmployeeDialog), findsNothing);
+    });
+
+    testWidgets('says what archiving does when nobody was archived', (
+      tester,
+    ) async {
+      await showArchived(tester, staff: [_person('tom', 'Tom', 'gent')]);
+
+      expect(
+        find.text(
+          'No archived employees. Archiving keeps past shifts but removes '
+          'someone from new weeks.',
+        ),
+        findsOneWidget,
+      );
+    });
+  });
 }

@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shift_planner/core/theme/location_color.dart';
+import 'package:shift_planner/features/schedule/domain/rules/schedule_context.dart';
 import 'package:shift_planner/features/schedule/presentation/shift_choices.dart';
 
 import '../../../helpers/sample_week_grid.dart';
@@ -59,6 +60,31 @@ void main() {
       final tom = choiceOf(choicesOn(0), 'tom');
 
       expect(tom.weekHours, const Duration(hours: 8));
+    });
+
+    test('leaves out who was archived', () {
+      final schedule = sampleContext();
+      final withLienArchived = ScheduleContext(
+        weekStart: schedule.weekStart,
+        locations: schedule.locations,
+        people: {
+          ...schedule.people,
+          'lien': schedule.people['lien']!.archive(DateTime(2026, 12)),
+        },
+        shifts: schedule.shifts,
+        absences: schedule.absences,
+      );
+
+      final choices = personChoices(
+        schedule: withLienArchived,
+        day: _day(1),
+        locationId: 'gent',
+      );
+
+      expect(
+        choices.map((choice) => choice.person.id),
+        isNot(contains('lien')),
+      );
     });
 
     test('knows who leads a location, for the avatar color', () {

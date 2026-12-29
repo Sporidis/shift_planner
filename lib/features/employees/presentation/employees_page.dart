@@ -7,6 +7,7 @@ import 'package:shift_planner/core/theme/app_constants.dart';
 import 'package:shift_planner/core/theme/app_tokens.dart';
 import 'package:shift_planner/core/theme/location_color.dart';
 import 'package:shift_planner/core/utils/dates.dart';
+import 'package:shift_planner/core/widgets/pill_switch.dart';
 import 'package:shift_planner/features/employees/domain/entities/person.dart';
 import 'package:shift_planner/features/employees/domain/use_cases/archive_employee.dart';
 import 'package:shift_planner/features/employees/domain/use_cases/restore_employee.dart';
@@ -321,10 +322,14 @@ class _Header extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
     final isWide = MediaQuery.sizeOf(context).width >= AppBreakpoints.wide;
-    final tabs = _ListTabs(
+    final tabs = PillSwitch<_StaffList>(
+      height: 24,
+      semanticLabel: 'Status',
+      options: [
+        (_StaffList.active, 'Active $activeCount'),
+        (_StaffList.archived, 'Archived $archivedCount'),
+      ],
       selected: list,
-      activeCount: activeCount,
-      archivedCount: archivedCount,
       onSelected: onListChanged,
     );
 
@@ -381,108 +386,6 @@ class _Header extends StatelessWidget {
               spacing: AppSpace.s2,
               children: [titleRow, tabs],
             ),
-    );
-  }
-}
-
-/// "Active 11" / "Archived 1", as in the design: a small grey track, with
-/// the chosen one lifted out of it.
-class _ListTabs extends StatelessWidget {
-  const new({
-    required this.selected,
-    required this.activeCount,
-    required this.archivedCount,
-    required this.onSelected,
-  });
-
-  final _StaffList selected;
-  final int activeCount;
-  final int archivedCount;
-  final void Function(_StaffList list) onSelected;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-
-    return Container(
-      padding: const EdgeInsets.all(2),
-      decoration: BoxDecoration(
-        color: colors.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(AppRadius.lg),
-        border: Border.all(color: colors.outlineVariant),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          for (final (list, label) in [
-            (_StaffList.active, 'Active $activeCount'),
-            (_StaffList.archived, 'Archived $archivedCount'),
-          ])
-            _ListTab(
-              label: label,
-              isSelected: list == selected,
-              onTap: () => onSelected(list),
-            ),
-        ],
-      ),
-    );
-  }
-}
-
-class _ListTab extends StatelessWidget {
-  const new({
-    required this.label,
-    required this.isSelected,
-    required this.onTap,
-  });
-
-  final String label;
-  final bool isSelected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    final shape = BorderRadius.circular(AppRadius.md);
-
-    return Semantics(
-      selected: isSelected,
-      button: true,
-      child: AnimatedContainer(
-        duration: AppMotion.fast,
-        curve: AppMotion.curve,
-        decoration: BoxDecoration(
-          color: isSelected ? colors.surface : null,
-          borderRadius: shape,
-          boxShadow: isSelected
-              ? [
-                  BoxShadow(
-                    color: colors.shadow.withValues(alpha: 0.12),
-                    blurRadius: 2,
-                    offset: const Offset(0, 1),
-                  ),
-                ]
-              : null,
-        ),
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: shape,
-          // 24 high and 10 to the sides, as in the design.
-          child: Container(
-            height: 24,
-            alignment: Alignment.center,
-            padding: const EdgeInsets.symmetric(horizontal: 10),
-            child: Text(
-              label,
-              style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                fontWeight: FontWeight.w500,
-                fontFeatures: const [FontFeature.tabularFigures()],
-                color: isSelected ? colors.onSurface : colors.onSurfaceVariant,
-              ),
-            ),
-          ),
-        ),
-      ),
     );
   }
 }

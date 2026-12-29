@@ -7,6 +7,7 @@ import 'package:shift_planner/core/result.dart';
 import 'package:shift_planner/core/theme/app_constants.dart';
 import 'package:shift_planner/core/theme/app_theme.dart';
 import 'package:shift_planner/core/theme/theme_provider.dart';
+import 'package:shift_planner/core/widgets/pill_switch.dart';
 import 'package:shift_planner/features/auth/data/demo_accounts.dart';
 import 'package:shift_planner/features/auth/domain/entities/demo_account.dart';
 import 'package:shift_planner/features/auth/domain/use_cases/sign_in.dart';
@@ -575,85 +576,14 @@ class _DemoAccountRow extends StatelessWidget {
 class _ThemeSwitch extends ConsumerWidget {
   const new();
 
-  static const List<(AppTheme, String)> _choices = [
-    (AppTheme.light, 'Light'),
-    (AppTheme.dark, 'Dark'),
-  ];
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final colors = Theme.of(context).colorScheme;
-    final selected = ref.watch(appThemeProvider);
-
-    return Semantics(
-      label: 'Theme',
-      child: Container(
-        padding: const EdgeInsets.all(2),
-        decoration: BoxDecoration(
-          color: colors.surfaceContainerLow,
-          borderRadius: BorderRadius.circular(AppRadius.lg),
-          border: Border.all(color: colors.outlineVariant),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            for (final (theme, label) in _choices)
-              _ThemeChoice(
-                label: label,
-                isSelected: theme == selected,
-                onTap: () => ref.read(appThemeProvider.notifier).select(theme),
-              ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _ThemeChoice extends StatelessWidget {
-  const new({
-    required this.label,
-    required this.isSelected,
-    required this.onTap,
-  });
-
-  final String label;
-  final bool isSelected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    final shape = BorderRadius.circular(AppRadius.md);
-
-    return Semantics(
-      inMutuallyExclusiveGroup: true,
-      checked: isSelected,
-      button: true,
-      child: AnimatedContainer(
-        duration: AppMotion.fast,
-        curve: AppMotion.curve,
-        decoration: BoxDecoration(
-          color: isSelected ? colors.primary : null,
-          borderRadius: shape,
-        ),
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: shape,
-          child: Container(
-            height: 26,
-            alignment: Alignment.center,
-            padding: const EdgeInsets.symmetric(horizontal: 10),
-            child: Text(
-              label,
-              style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                fontWeight: FontWeight.w500,
-                color: isSelected ? colors.onPrimary : colors.onSurfaceVariant,
-              ),
-            ),
-          ),
-        ),
-      ),
+    return PillSwitch<AppTheme>(
+      emphasis: PillEmphasis.ink,
+      semanticLabel: 'Theme',
+      options: const [(AppTheme.light, 'Light'), (AppTheme.dark, 'Dark')],
+      selected: ref.watch(appThemeProvider),
+      onSelected: ref.read(appThemeProvider.notifier).select,
     );
   }
 }

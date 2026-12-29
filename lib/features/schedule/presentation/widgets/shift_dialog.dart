@@ -4,6 +4,7 @@ import 'package:shift_planner/core/theme/app_constants.dart';
 import 'package:shift_planner/core/theme/app_tokens.dart';
 import 'package:shift_planner/core/utils/hours.dart';
 import 'package:shift_planner/core/widgets/app_dialog_frame.dart';
+import 'package:shift_planner/core/widgets/show_app_dialog.dart';
 import 'package:shift_planner/features/employees/domain/entities/person.dart';
 import 'package:shift_planner/features/locations/domain/entities/location.dart';
 import 'package:shift_planner/features/locations/domain/location_order.dart';
@@ -29,8 +30,8 @@ Future<ShiftDialogChoice?> showShiftDialog(
   required ShiftDraft draft,
   required ScheduleContext schedule,
   required RulesEngine rules,
-}) => showDialog<ShiftDialogChoice>(
-  context: context,
+}) => showAppDialog<ShiftDialogChoice>(
+  context,
   builder: (_) => ShiftDialog(draft: draft, schedule: schedule, rules: rules),
 );
 

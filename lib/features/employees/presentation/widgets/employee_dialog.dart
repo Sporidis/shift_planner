@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:shift_planner/core/theme/app_constants.dart';
 import 'package:shift_planner/core/theme/app_tokens.dart';
 import 'package:shift_planner/core/widgets/app_dialog_frame.dart';
+import 'package:shift_planner/core/widgets/show_app_dialog.dart';
 import 'package:shift_planner/features/employees/domain/entities/person.dart';
 import 'package:shift_planner/features/employees/presentation/employee_draft.dart';
 import 'package:shift_planner/features/locations/domain/entities/location.dart';
@@ -14,8 +15,8 @@ Future<EmployeeDialogChoice?> showEmployeeDialog(
   required EmployeeDraft draft,
   required Map<String, Location> locations,
   required Map<String, Person> people,
-}) => showDialog<EmployeeDialogChoice>(
-  context: context,
+}) => showAppDialog<EmployeeDialogChoice>(
+  context,
   builder: (_) =>
       EmployeeDialog(draft: draft, locations: locations, people: people),
 );

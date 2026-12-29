@@ -18,8 +18,8 @@ void main() {
           child: Center(
             child: PressFeedback(
               enabled: enabled,
-              // Paints, so a tap hits it: an empty SizedBox would let it through,
-              // and the press would never arrive.
+              // Paints, so a tap hits it: an empty SizedBox would let it
+              // through, and the press would never arrive.
               child: const SizedBox(
                 key: targetKey,
                 width: 80,

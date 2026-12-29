@@ -6,6 +6,7 @@ import 'package:shift_planner/features/schedule/domain/entities/absence.dart';
 import 'package:shift_planner/features/schedule/domain/entities/shift.dart';
 import 'package:shift_planner/features/schedule/domain/rules/rule_violation.dart';
 import 'package:shift_planner/features/schedule/domain/rules/schedule_context.dart';
+import 'package:shift_planner/features/schedule/domain/week_hours.dart';
 import 'package:shift_planner/features/schedule/presentation/schedule_labels.dart';
 
 /// Whether a shop has sales staff on a day.
@@ -283,13 +284,10 @@ class _WeekGridBuilder {
       .where((location) => location.personInChargeId == person.id)
       .firstOrNull;
 
-  double _hoursOf(Person person) {
-    var minutes = 0;
-    for (final shift in _shifts) {
-      if (shift.personId == person.id) minutes += shift.duration.inMinutes;
-    }
-    return minutes / 60;
-  }
+  /// Everyone's hours this week, added up once for all rows.
+  late final Map<String, double> _hoursByPerson = hoursByPerson(_shifts);
+
+  double _hoursOf(Person person) => _hoursByPerson[person.id] ?? 0;
 
   // Cells --------------------------------------------------------------
 

@@ -14,12 +14,11 @@ import 'package:shift_planner/features/employees/presentation/providers/save_emp
 import 'package:shift_planner/features/employees/presentation/widgets/employee_dialog.dart';
 import 'package:shift_planner/features/locations/domain/entities/location.dart';
 import 'package:shift_planner/features/locations/presentation/providers/location_providers.dart';
-import 'package:shift_planner/features/schedule/presentation/providers/week_grid_provider.dart';
+import 'package:shift_planner/features/schedule/presentation/providers/week_hours_provider.dart';
 import 'package:shift_planner/features/schedule/presentation/widgets/person_badge.dart';
 
 import '../../../helpers/recording_location_repository.dart';
 import '../../../helpers/recording_person_repository.dart';
-import '../../../helpers/sample_week_grid.dart';
 
 Person _person(
   String id,
@@ -82,7 +81,10 @@ void main() {
             (ref) => Stream.value(staff ?? _staff),
           ),
           locationsProvider.overrideWith((ref) => Stream.value(_locations)),
-          weekGridProvider.overrideWith((ref) async => sampleWeekGrid()),
+          // The sample week's hours: Tom and Pieter 8, Lien 4.
+          weekHoursProvider.overrideWith(
+            (ref) async => const {'tom': 8.0, 'lien': 4.0, 'pieter': 8.0},
+          ),
           saveEmployeeProvider.overrideWithValue(
             SaveEmployee(
               people: people,

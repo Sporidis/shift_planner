@@ -20,7 +20,7 @@ import 'package:shift_planner/features/employees/presentation/widgets/employee_d
 import 'package:shift_planner/features/locations/domain/entities/location.dart';
 import 'package:shift_planner/features/locations/presentation/providers/location_providers.dart';
 import 'package:shift_planner/features/schedule/presentation/providers/selected_week_provider.dart';
-import 'package:shift_planner/features/schedule/presentation/providers/week_grid_provider.dart';
+import 'package:shift_planner/features/schedule/presentation/providers/week_hours_provider.dart';
 import 'package:shift_planner/features/schedule/presentation/schedule_labels.dart';
 import 'package:shift_planner/features/schedule/presentation/week_grid.dart';
 import 'package:shift_planner/features/schedule/presentation/widgets/location_group_header.dart';
@@ -66,18 +66,13 @@ class _EmployeesPageState extends ConsumerState<EmployeesPage> {
       return const Center(child: CircularProgressIndicator());
     }
 
-    // The hours planned in the week the schedule shows, by person. Missing
-    // while that week loads: the column then shows a dash.
-    final weekGrid = ref.watch(weekGridProvider).value;
+    // The hours planned in the week the schedule shows, by person: from
+    // the shifts alone, not the whole schedule. Missing while that week
+    // loads: the column then shows a dash.
     final staff = _Staff(
       peopleValue,
       locationsValue,
-      scheduledHours: weekGrid == null
-          ? null
-          : {
-              for (final group in weekGrid.groups)
-                for (final row in group.rows) row.person.id: row.scheduledHours,
-            },
+      scheduledHours: ref.watch(weekHoursProvider).value,
     );
     final week = isoWeekOf(ref.watch(selectedWeekProvider));
     final listed = switch (_list) {

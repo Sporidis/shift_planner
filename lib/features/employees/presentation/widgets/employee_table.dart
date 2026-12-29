@@ -5,10 +5,12 @@ import 'package:shift_planner/core/theme/app_constants.dart';
 import 'package:shift_planner/core/theme/app_tokens.dart';
 import 'package:shift_planner/core/theme/location_color.dart';
 import 'package:shift_planner/core/utils/hours.dart';
+import 'package:shift_planner/core/widgets/appear_in.dart';
 import 'package:shift_planner/core/widgets/line_below.dart';
 import 'package:shift_planner/core/widgets/location_group_header.dart';
 import 'package:shift_planner/core/widgets/person_avatar.dart';
 import 'package:shift_planner/core/widgets/person_badge.dart';
+import 'package:shift_planner/core/widgets/skeleton.dart';
 import 'package:shift_planner/features/employees/domain/entities/person.dart';
 import 'package:shift_planner/features/employees/presentation/employee_labels.dart';
 import 'package:shift_planner/features/employees/presentation/staff.dart';
@@ -54,54 +56,18 @@ class EmployeeTable extends StatelessWidget {
             children: [
               _HeadingRow(week: week, hasActions: list == StaffList.archived),
               Expanded(
-                child: ListView(
-                  children: [
-                    for (final (location, groupPeople) in staff.groupsOf(
-                      people,
-                    )) ...[
-                      LineBelow(
-                        child: LocationGroupHeader(
-                          name: location.name,
-                          color: location.color,
-                          peopleCount: groupPeople.length,
-                          // The lead is someone active: not news here.
-                          leadName: list == StaffList.active
-                              ? staff
-                                    .peopleById[location.personInChargeId]
-                                    ?.firstName
-                              : null,
-                        ),
-                      ),
-                      for (final person in groupPeople)
-                        LineBelow(
-                          child: _EmployeeRow(
-                            key: ValueKey('employee-${person.id}'),
-                            person: person,
-                            leadColor: staff.leads(person)
-                                ? location.color
-                                : null,
-                            onEdit: person.isActive
-                                ? () => onEdit(person)
-                                : null,
-                            hours: _WeekHours(
-                              scheduled: staff.hoursOf(person),
-                              contract: person.contractHours,
-                              color: location.color,
-                            ),
-                            action: person.isActive
-                                ? null
-                                : TextButton(
-                                    onPressed: () => onRestore(person),
-                                    // The theme's own size and padding: a
-                                    // squeezed compact button cut the text.
-                                    child: const Text('Restore'),
-                                  ),
-                          ),
-                        ),
+                // Every row built at once, not lazily like a ListView: a
+                // lazy row is built again when it scrolls back into view,
+                // and would come in again. A bakery's staff fits easily.
+                child: SingleChildScrollView(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      ..._rows(),
+                      if (people.isEmpty) const _NoneArchived(),
+                      if (list == StaffList.active) const _TableHint(),
                     ],
-                    if (people.isEmpty) const _NoneArchived(),
-                    if (list == StaffList.active) const _TableHint(),
-                  ],
+                  ),
                 ),
               ),
             ],
@@ -110,6 +76,148 @@ class EmployeeTable extends StatelessWidget {
       ),
     );
   }
+
+  /// Each location's header, then its people, coming in one after another
+  /// the first time they show.
+  List<Widget> _rows() {
+    final rows = <Widget>[];
+    for (final (location, groupPeople) in staff.groupsOf(people)) {
+      rows.add(
+        AppearIn(
+          key: ValueKey('group-${location.id}-${list.name}'),
+          index: rows.length,
+          child: LineBelow(
+            child: LocationGroupHeader(
+              name: location.name,
+              color: location.color,
+              peopleCount: groupPeople.length,
+              // The lead is someone active: not news here.
+              leadName: list == StaffList.active
+                  ? staff.peopleById[location.personInChargeId]?.firstName
+                  : null,
+            ),
+          ),
+        ),
+      );
+      for (final person in groupPeople) {
+        rows.add(
+          AppearIn(
+            key: ValueKey('row-${person.id}'),
+            index: rows.length,
+            child: LineBelow(
+              child: _EmployeeRow(
+                key: ValueKey('employee-${person.id}'),
+                person: person,
+                leadColor: staff.leads(person) ? location.color : null,
+                onEdit: person.isActive ? () => onEdit(person) : null,
+                hours: _WeekHours(
+                  scheduled: staff.hoursOf(person),
+                  contract: person.contractHours,
+                  color: location.color,
+                ),
+                action: person.isActive
+                    ? null
+                    : TextButton(
+                        onPressed: () => onRestore(person),
+                        // The theme's own size and padding: a squeezed
+                        // compact button cut the text.
+                        child: const Text('Restore'),
+                      ),
+              ),
+            ),
+          ),
+        );
+      }
+    }
+    return rows;
+  }
+}
+
+/// The table's shape while the people load: the heading, a location and
+/// a few rows of grey blocks, in the table's own columns.
+class EmployeeTableSkeleton extends StatelessWidget {
+  const new({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    // Cut off at the bottom of a short window, not overflowing.
+    return SingleChildScrollView(
+      physics: const NeverScrollableScrollPhysics(),
+      child: Shimmer(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // Where the title and the tabs go.
+            const SizedBox(
+              height: 52,
+              child: Padding(
+                padding: EdgeInsets.symmetric(horizontal: AppSpace.s5),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: SkeletonBlock(width: 140, height: 12),
+                ),
+              ),
+            ),
+            const LineBelow(
+              child: SizedBox(
+                height: 34,
+                child: _Columns(
+                  name: _SkeletonCell(SkeletonBlock(width: 48)),
+                  job: _SkeletonCell(SkeletonBlock(width: 32)),
+                  contract: _SkeletonCell(SkeletonBlock(width: 48)),
+                  week: _SkeletonCell(SkeletonBlock(width: 120)),
+                ),
+              ),
+            ),
+            const LineBelow(
+              child: SizedBox(
+                height: 36,
+                child: Padding(
+                  padding: EdgeInsets.symmetric(horizontal: AppSpace.s5),
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: SkeletonBlock(width: 120),
+                  ),
+                ),
+              ),
+            ),
+            for (var row = 0; row < 6; row++)
+              const LineBelow(
+                child: SizedBox(
+                  height: 52,
+                  child: _Columns(
+                    name: _SkeletonCell(
+                      Row(
+                        spacing: AppSpace.s2,
+                        children: [
+                          SkeletonBlock.circle(size: 26),
+                          // Shorter on a narrow screen, not past its column.
+                          Flexible(child: SkeletonBlock(width: 110)),
+                        ],
+                      ),
+                    ),
+                    job: _SkeletonCell(SkeletonBlock(width: 40)),
+                    contract: _SkeletonCell(SkeletonBlock(width: 56)),
+                    week: _SkeletonCell(SkeletonBlock(width: 160, height: 6)),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// A skeleton block at the start of its column, centred in the row.
+class _SkeletonCell extends StatelessWidget {
+  const new(this.child);
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) =>
+      Align(alignment: Alignment.centerLeft, child: child);
 }
 
 /// The table's columns, in one place: the heading and every row use it,

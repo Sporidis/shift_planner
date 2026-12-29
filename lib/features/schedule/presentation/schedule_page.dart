@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shift_planner/core/result.dart';
 import 'package:shift_planner/core/theme/app_constants.dart';
+import 'package:shift_planner/core/widgets/content_switcher.dart';
 import 'package:shift_planner/core/widgets/load_error.dart';
 import 'package:shift_planner/features/employees/domain/entities/person.dart';
 import 'package:shift_planner/features/schedule/domain/entities/joined_shift.dart';
@@ -307,26 +308,42 @@ class _WeekBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final (state, child) = _look();
+    return ContentSwitcher(state: state, child: child);
+  }
+
+  /// What the week shows now, and which of its looks that is.
+  (_WeekState, Widget) _look() {
     if (grid.hasError) {
-      return LoadError(
-        message: "This week couldn't be loaded.",
-        onRetry: onRetry,
+      return (
+        _WeekState.error,
+        LoadError(message: "This week couldn't be loaded.", onRetry: onRetry),
       );
     }
 
     // While another week loads, the last one stays visible: no flash of a
-    // spinner on every click of an arrow.
+    // skeleton on every click of an arrow.
     final value = grid.value;
-    if (value == null) return const Center(child: CircularProgressIndicator());
-
-    if (value.isEmpty) {
-      return EmptyWeek(weekStart: weekStart, onNewShift: onNewShift);
+    if (value == null) {
+      return (_WeekState.loading, const WeekTimelineSkeleton());
     }
-    return WeekTimeline(
-      grid: value,
-      onShiftTap: onShiftTap,
-      onAddShift: onAddShift,
-      focus: focus,
+    if (value.isEmpty) {
+      return (
+        _WeekState.empty,
+        EmptyWeek(weekStart: weekStart, onNewShift: onNewShift),
+      );
+    }
+    return (
+      _WeekState.loaded,
+      WeekTimeline(
+        grid: value,
+        onShiftTap: onShiftTap,
+        onAddShift: onAddShift,
+        focus: focus,
+      ),
     );
   }
 }
+
+/// Which of its looks the week has, for [ContentSwitcher].
+enum _WeekState { loading, error, empty, loaded }

@@ -4,8 +4,10 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:shift_planner/core/theme/app_constants.dart';
 import 'package:shift_planner/core/theme/app_tokens.dart';
+import 'package:shift_planner/core/widgets/appear_in.dart';
 import 'package:shift_planner/core/widgets/line_below.dart';
 import 'package:shift_planner/core/widgets/location_group_header.dart';
+import 'package:shift_planner/core/widgets/skeleton.dart';
 import 'package:shift_planner/features/employees/domain/entities/person.dart';
 import 'package:shift_planner/features/employees/presentation/employee_labels.dart';
 import 'package:shift_planner/features/schedule/domain/entities/shift.dart';
@@ -118,33 +120,7 @@ class WeekTimeline extends StatelessWidget {
                 child: SingleChildScrollView(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      for (final group in grid.groups) ...[
-                        LineBelow(
-                          child: LocationGroupHeader(
-                            name: group.location.name,
-                            color: group.location.color,
-                            peopleCount: group.rows.length,
-                            leadName: group.leadName,
-                          ),
-                        ),
-                        for (final row in group.rows)
-                          LineBelow(
-                            child: _flashIfFocused(
-                              context,
-                              row,
-                              _PersonRow(
-                                grid: grid,
-                                row: row,
-                                onShiftTap: onShiftTap,
-                                onAddShift: onAddShift,
-                                focus: focus,
-                                bandedDay: focus?.dayToBandIn(group),
-                              ),
-                            ),
-                          ),
-                      ],
-                    ],
+                    children: _rows(context),
                   ),
                 ),
               ),
@@ -153,6 +129,51 @@ class WeekTimeline extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  /// Each location's header, then its people, coming in one after another
+  /// the first time they show.
+  List<Widget> _rows(BuildContext context) {
+    final rows = <Widget>[];
+    for (final group in grid.groups) {
+      rows.add(
+        AppearIn(
+          key: ValueKey('group-${group.location.id}'),
+          index: rows.length,
+          child: LineBelow(
+            child: LocationGroupHeader(
+              name: group.location.name,
+              color: group.location.color,
+              peopleCount: group.rows.length,
+              leadName: group.leadName,
+            ),
+          ),
+        ),
+      );
+      for (final row in group.rows) {
+        rows.add(
+          AppearIn(
+            key: ValueKey('row-${row.person.id}'),
+            index: rows.length,
+            child: LineBelow(
+              child: _flashIfFocused(
+                context,
+                row,
+                _PersonRow(
+                  grid: grid,
+                  row: row,
+                  onShiftTap: onShiftTap,
+                  onAddShift: onAddShift,
+                  focus: focus,
+                  bandedDay: focus?.dayToBandIn(group),
+                ),
+              ),
+            ),
+          ),
+        );
+      }
+    }
+    return rows;
   }
 
   /// [rowWidget] with a soft band behind it when the focus is in [row]:
@@ -315,6 +336,117 @@ class _PersonRow extends StatelessWidget {
         _ => null,
       },
       flashColor: focus?._flashColor(context),
+    );
+  }
+}
+
+/// The timeline's shape while the week loads: the header, two locations
+/// and their people, with a few grey bars where shifts go.
+class WeekTimelineSkeleton extends StatelessWidget {
+  const new({super.key});
+
+  /// Which days of each row get a bar: a made-up week that looks planned.
+  static const _plannedDays = [
+    {0, 1, 3, 4},
+    {1, 2, 4, 5},
+    {0, 2, 3, 6},
+    {3, 4, 5, 6},
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) => SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        physics: const NeverScrollableScrollPhysics(),
+        child: SizedBox(
+          width: math.max(constraints.maxWidth, WeekTimeline.minWidth),
+          // Cut off at the bottom of a short window, not overflowing.
+          child: SingleChildScrollView(
+            physics: const NeverScrollableScrollPhysics(),
+            child: Shimmer(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  LineBelow(
+                    child: SizedBox(
+                      height: 56,
+                      child: _Columns(
+                        alignment: CrossAxisAlignment.center,
+                        first: const _SkeletonPadding(SkeletonBlock(width: 72)),
+                        days: [
+                          for (var day = 0; day < DateTime.daysPerWeek; day++)
+                            const _SkeletonPadding(SkeletonBlock(width: 48)),
+                        ],
+                      ),
+                    ),
+                  ),
+                  for (var group = 0; group < 2; group++) ...[
+                    const LineBelow(
+                      child: SizedBox(
+                        height: 36,
+                        child: Align(
+                          alignment: Alignment.centerLeft,
+                          child: _SkeletonPadding(SkeletonBlock(width: 120)),
+                        ),
+                      ),
+                    ),
+                    for (final planned in _plannedDays)
+                      LineBelow(
+                        child: SizedBox(
+                          height: 56,
+                          child: _Columns(
+                            alignment: CrossAxisAlignment.center,
+                            first: const _SkeletonPadding(
+                              Row(
+                                spacing: AppSpace.s2,
+                                children: [
+                                  SkeletonBlock.circle(size: 26),
+                                  SkeletonBlock(width: 96),
+                                ],
+                              ),
+                            ),
+                            days: [
+                              for (
+                                var day = 0;
+                                day < DateTime.daysPerWeek;
+                                day++
+                              )
+                                if (planned.contains(day))
+                                  const _SkeletonPadding(
+                                    SkeletonBlock(
+                                      height: 24,
+                                      radius: AppRadius.lg,
+                                    ),
+                                  )
+                                else
+                                  const SizedBox(),
+                            ],
+                          ),
+                        ),
+                      ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A skeleton block with the room real content has around it.
+class _SkeletonPadding extends StatelessWidget {
+  const new(this.child);
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: AppSpace.s3),
+      child: Align(alignment: Alignment.centerLeft, child: child),
     );
   }
 }

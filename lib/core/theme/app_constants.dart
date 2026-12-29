@@ -42,6 +42,12 @@ abstract final class AppMotion {
   /// Page and week slides.
   static const Duration page = Duration(milliseconds: 380);
 
+  /// Between one row coming in and the next, when a list first appears.
+  static const Duration stagger = Duration(milliseconds: 30);
+
+  /// How far, in logical pixels, things rise as they come in.
+  static const double rise = 8;
+
   /// Fast start, soft landing. Same curve as the design.
   static const Curve curve = Cubic(0.2, 0, 0, 1);
 

@@ -61,12 +61,14 @@ void main() {
     );
   }
 
-  testWidgets('shows a spinner while the week loads', (tester) async {
+  testWidgets("shows the timeline's skeleton while the week loads", (
+    tester,
+  ) async {
     // A future that never completes: the week stays loading.
     await pumpPage(tester, () => Completer<WeekGrid>().future);
 
     expect(find.byType(WeekHeader), findsOneWidget);
-    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(find.byType(WeekTimelineSkeleton), findsOneWidget);
   });
 
   testWidgets('shows the timeline for a planned week', (tester) async {

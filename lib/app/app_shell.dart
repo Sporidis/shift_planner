@@ -1,32 +1,39 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:shift_planner/app/app_sidebar.dart';
 import 'package:shift_planner/core/theme/app_constants.dart';
+import 'package:shift_planner/core/theme/app_theme.dart';
+import 'package:shift_planner/core/theme/theme_provider.dart';
 import 'package:shift_planner/features/auth/presentation/widgets/sign_out_button.dart';
 
-/// The frame around the manager pages: a side rail on wide screens, a
-/// bottom bar on phones.
+/// The frame around the manager pages: the design's sidebar on wide
+/// screens, a bottom bar on phones.
 class AppShell extends StatelessWidget {
   const new({required this.navigationShell, super.key});
 
   /// Holds the pages of every tab and knows which one is active.
   final StatefulNavigationShell navigationShell;
 
-  static const List<({IconData icon, String label, IconData selectedIcon})>
-  _destinations = [
+  static const List<AppDestination> _destinations = [
     (
       icon: Icons.calendar_month_outlined,
       selectedIcon: Icons.calendar_month,
       label: 'Schedule',
+      note: null,
     ),
     (
-      icon: Icons.people_outline,
-      selectedIcon: Icons.people,
+      icon: Icons.person_outline,
+      selectedIcon: Icons.person,
       label: 'Employees',
+      note: null,
     ),
     (
-      icon: Icons.storefront_outlined,
-      selectedIcon: Icons.storefront,
+      icon: Icons.place_outlined,
+      selectedIcon: Icons.place,
       label: 'Locations',
+      // Managing locations comes in V2: the page only shows them now.
+      note: 'V2',
     ),
   ];
 
@@ -44,25 +51,11 @@ class AppShell extends StatelessWidget {
       return Scaffold(
         body: Row(
           children: [
-            NavigationRail(
+            AppSidebar(
+              destinations: _destinations,
               selectedIndex: navigationShell.currentIndex,
-              onDestinationSelected: _select,
-              labelType: NavigationRailLabelType.all,
-              trailing: const Padding(
-                padding: EdgeInsets.only(bottom: AppSpace.s4),
-                child: SignOutButton(),
-              ),
-              trailingAtBottom: true,
-              destinations: [
-                for (final destination in _destinations)
-                  NavigationRailDestination(
-                    icon: Icon(destination.icon),
-                    selectedIcon: Icon(destination.selectedIcon),
-                    label: Text(destination.label),
-                  ),
-              ],
+              onSelected: _select,
             ),
-            const VerticalDivider(width: 1),
             Expanded(child: navigationShell),
           ],
         ),
@@ -70,7 +63,7 @@ class AppShell extends StatelessWidget {
     }
 
     return Scaffold(
-      appBar: AppBar(actions: const [SignOutButton()]),
+      appBar: AppBar(actions: const [_ThemeMenu(), SignOutButton()]),
       body: navigationShell,
       bottomNavigationBar: NavigationBar(
         selectedIndex: navigationShell.currentIndex,
@@ -84,6 +77,35 @@ class AppShell extends StatelessWidget {
             ),
         ],
       ),
+    );
+  }
+}
+
+/// The theme on a phone, where there is no sidebar: a menu in the app bar
+/// with Light and Dark, the current one ticked.
+class _ThemeMenu extends ConsumerWidget {
+  const new();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final selected = ref.watch(appThemeProvider);
+
+    return PopupMenuButton<AppTheme>(
+      tooltip: 'Theme',
+      icon: const Icon(Icons.contrast),
+      onSelected: ref.read(appThemeProvider.notifier).select,
+      itemBuilder: (_) => [
+        // Glass joins once that theme exists.
+        for (final (theme, label) in const [
+          (AppTheme.light, 'Light'),
+          (AppTheme.dark, 'Dark'),
+        ])
+          CheckedPopupMenuItem(
+            value: theme,
+            checked: theme == selected,
+            child: Text(label),
+          ),
+      ],
     );
   }
 }
